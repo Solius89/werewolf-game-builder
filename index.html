@@ -125,7 +125,11 @@ body[data-locked=yes] #build,body:not([data-tab=roll]) #dealer,body:not([data-ta
 #counts :is(div,button){text-align:start;border:0;background:var(--c,var(--soft));color:var(--dark);border-radius:8px;padding:5px 12px}
 #counts b{display:block;font-size:24px;line-height:1.1}#counts small{font-size:16px;font-weight:500}#counts span{font-size:15px}
 #sub{margin:0 0 12px;color:var(--soft)}#sub:empty{display:none}
-#counts button b::after{content:'+';float:right;font-weight:500}
+#counts button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border:2px solid var(--c)}#counts div{border:2px solid transparent}
+#counts button span{grid-column:1/-1}#counts u{text-decoration:none}#counts em{font-style:normal;font-weight:700;font-size:15px;white-space:nowrap}
+#counts :is(.need,.over,.none){background:var(--panel);color:var(--ink)}#counts .need u,#counts .over u{color:var(--c);font-size:1.25em}
+#counts .need em{background:var(--c);color:var(--dark);border-radius:99px;padding:1px 9px}#counts .over em{background:var(--ink);color:var(--dark);border-radius:99px;padding:1px 9px}
+#counts .none{border-color:var(--line)}#counts .none em{color:var(--c);font-size:20px}
 #notes,.notes{list-style:none;margin:0 0 12px;padding:0}
 :is(#notes,.notes) li{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 12px;margin-bottom:6px}
 .ideas h3{margin:14px 0 6px;font-size:18px}
@@ -530,13 +534,16 @@ const draw=()=>{
  $('beam').style.transform=`rotate(${any?-8*Math.max(-1,Math.min(1,m.pts/FULL)):0}deg)`;
  const nr=x=>Math.max(0,x.nrv)+x.cursed;
  const tilt=any?Math.max(-1,Math.min(1,m.pts/FULL)):0;$('vil').style.transform=`scale(${1+tilt*(tilt<0?.18:.1)})`;const face=!any?'wcalm':m.pts>5?'wscared':m.pts<-5?'wgrin':'wcalm';for(const k of ['wscared','wcalm','wgrin'])$(k).style.opacity=k===face?1:0;$('wlf').style.transform=`scale(${1-tilt*.18})`;
- $('counts').innerHTML=[['village',`${t.pv}<small> of ${w.pv}</small>`,'Roled villagers'],['',range?nr(t)+'–'+nr(h):nr(t),t.cursed?'NRVs inc. Cursed':'NRVs'],['evil',`${t.evil}<small> of ${w.evil}</small>`,'Evils'],['third',`${t.third}<small> of ${w.third}</small>`,'Third party']].map(([c,x,l])=>c?`<button class="${c}" data-side-open="${c}"><b>${x}</b><span>${l}</span></button>`:`<div><b>${x}</b><span>${l}</span></div>`).join('');
+ const plan=Math.max(0,lo-Math.max(t.pv,w.pv)-Math.max(t.evil,w.evil)-Math.max(t.third,w.third)),left=Math.max(0,plan-t.cursed); // NRVs once the goals are met
+ const tile=(c,have,goal,n)=>{const d=goal-have,k=d>0?'need':d<0?'over':goal?'done':'none';
+  return`<button class="${c} ${k}" data-side-open="${c}"><b>${have}<small> of </small><u>${goal}</u></b><em>${d>0?d+' to pick':d<0?-d+' over':goal?'✓':'+'}</em><span>${n}</span></button>`};
+ $('counts').innerHTML=tile('village',t.pv,w.pv,'Roled villagers')+`<div><b>${plan}</b><span>${t.cursed?'NRVs inc. Cursed':'NRVs'}</span></div>`+tile('evil',t.evil,w.evil,'Evils')+tile('third',t.third,w.third,'Third party');
  const nt=notes(st.pick,lo,hi,jw).map(x=>`<li>${x}</li>`).join('');for(const k of ['notes','snotes'])$(k).innerHTML=nt;
  const sg=ideas(st.pick,mid,w),sh=sg.length?'<h3>Suggestions</h3>'+sg.map(x=>`<button class="${by[x.id].side}" data-add="${x.id}"><b>+ ${x.id}</b><small>${x.why}</small></button>`).join(''):'';$('ideas').innerHTML=$('wideas').innerHTML=sh;
  $('force').innerHTML=any?force(m):'';$('wsay').textContent=$('ssay').textContent=any?reason(m,w):'';$('whyh').textContent=v;
  const mine=x=>R.filter(r=>r.side===x&&st.pick[r.id]),label=r=>esc(nameOf(r.id))+(st.pick[r.id]>1?' ×'+st.pick[r.id]:'')+(st.train[r.id]?' (trains)':'');
  $('chips').innerHTML=!any?'':Object.entries({village:'Village',evil:'Evils',third:'Third party'}).map(([x,n])=>{const l=mine(x).map(r=>`<button class="${x}" data-x="${r.id}" aria-label="Remove ${r.id}">${label(r)} ×</button>`);
-  if(x==='village'&&t.nrv>0)l.push(`<span>${t.nrv} ${esc(nameOf('NRV'))}${t.nrv>1?'s':''}</span>`);return l.length?`<h3 class="${x}">${n}</h3><div>${l.join('')}</div>`:''}).join('');
+  if(x==='village'&&left>0)l.push(`<span>${left} ${esc(nameOf('NRV'))}${left>1?'s':''}</span>`);return l.length?`<h3 class="${x}">${n}</h3><div>${l.join('')}</div>`:''}).join('');
  $('glance').innerHTML=Object.keys(NAMES).map(x=>{const l=mine(x);return l.length?`<div class="${x}"><h3><b>${x==='village'?t.pv:t[x]}</b>${NAMES[x]}</h3>${l.map(r=>`<p>${label(r)}</p>`).join('')}</div>`:''}).join('')+`<div><h3><b>${range?nr(t)+'–'+nr(h):nr(t)}</b>${esc(nameOf('NRV'))}s</h3>${t.cursed?'<p>Including the Cursed</p>':''}</div>`;
  $('chosen').innerHTML=Object.keys(NAMES).map(x=>{const l=mine(x);if(x==='village'&&h.nrv>0)l.push({id:'NRV'});return l.length?`<h4 class="${x}">${NAMES[x]}</h4>`+l.map(r=>`<p class="${x}"><span><b>${label(r)}</b>${nameOf(r.id)!==r.id?` <em>${r.id}</em>`:''}<small>${esc(fullOf(r.id))}</small></span><button data-e="${r.id}" aria-label="Edit ${r.id}">Edit</button></p>`).join(''):''}).join('');
  drawSheet();
