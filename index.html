@@ -169,6 +169,7 @@ body[data-locked=yes] #build,body:not([data-tab=roll]) #dealer,body:not([data-ta
 #glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0 22px}
 #glance div{background:var(--c,var(--soft));color:var(--dark);border-radius:10px;padding:12px 14px}
 #glance h3{margin:0 0 4px;font-size:18px}#glance h3 b{font-size:30px;line-height:1;margin-right:6px}
+#glance.who{grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}#glance dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1px 10px;font-size:17px;line-height:1.35}#glance dd{margin:0;font-weight:700;overflow-wrap:anywhere}#glance small{display:block;font-weight:500;font-size:14px}#glance.who>div:last-child:not([class]){grid-column:1/-1}#glance.who p{font-size:17px;font-weight:700;overflow-wrap:anywhere}
 #glance p{margin:0;font-size:18px;font-weight:500;line-height:1.35}
 .force{margin:0 0 16px}.force>div{margin-bottom:10px}
 .force span{display:block;font-weight:700}.force i{display:block;height:16px;border-radius:4px;background:var(--c);margin:4px 0}
@@ -469,9 +470,9 @@ const pm=id=>{const e=st.edit[id]||{},o=TOLD[id];if(!o)return{name:id==='Masons'
 const message=y=>{const m=pm(y.role);return`Your role is ${m.name}${m.text.trim()?'\n\n'+m.text.trim():''}`};
 
 const $=i=>document.getElementById(i),KEY='werewolf-builder-1';
-let st={lo:20,hi:20,range:false,tab:'roles',show:'all',locked:false,pick:{},q:'',names:'',want:{},cnt:{},edit:{},train:{},deal:null,log:[],byRole:true},past=[],future=[],live=false;
+let st={lo:20,hi:20,range:false,tab:'roles',show:'all',locked:false,pick:{},q:'',names:'',want:{},cnt:{},edit:{},train:{},deal:null,dealKey:'',log:[],byRole:true},past=[],future=[],live=false;
 const clamp=x=>Math.min(40,Math.max(6,Math.round(+x)||20));
-const valid=s=>s&&typeof s==='object'&&s.pick&&typeof s.pick==='object'?{lo:clamp(s.lo??s.n),hi:Math.max(clamp(s.lo??s.n),clamp(s.hi??s.n)),range:s.range??((s.lo??s.n)<(s.hi??s.n)),tab:['roles','game','sum','roll'].includes(s.tab)?s.tab:'roles',show:'all',locked:!!(s.locked??(s.tab==='roll'&&s.deal)),q:String(s.q||''),names:String(s.names||''),want:s.want||{},cnt:s.cnt||{},train:Object.fromEntries(TRAIN.filter(x=>typeof s.train?.[x]==='boolean').map(x=>[x,s.train[x]])),edit:s.edit&&typeof s.edit==='object'?Object.fromEntries(Object.entries(s.edit).filter(([k,v])=>(by[k]||k==='NRV')&&v).map(([k,v])=>[k,Object.fromEntries(['name','text','told','toldText'].filter(x=>typeof v[x]==='string').map(x=>[x,v[x]]))])):{},byRole:s.byRole!==false,log:Array.isArray(s.log)?s.log.filter(x=>x&&+x.t&&x.k).map(x=>({t:+x.t,k:String(x.k),n:+x.n||0})):[],deal:Array.isArray(s.deal)?s.deal.filter(y=>y&&typeof y.name==='string'&&(by[y.role]||y.role==='NRV')):null,pick:Object.fromEntries(Object.entries(s.pick).filter(([k,v])=>by[k]&&v>0).map(([k,v])=>[k,k==='Regular Wolf'?Math.min(8,Math.floor(v)||1):1]))}:null;
+const valid=s=>s&&typeof s==='object'&&s.pick&&typeof s.pick==='object'?{lo:clamp(s.lo??s.n),hi:Math.max(clamp(s.lo??s.n),clamp(s.hi??s.n)),range:s.range??((s.lo??s.n)<(s.hi??s.n)),tab:['roles','game','sum','roll'].includes(s.tab)?s.tab:'roles',show:'all',locked:!!(s.locked??(s.tab==='roll'&&s.deal)),q:String(s.q||''),names:String(s.names||''),want:s.want||{},cnt:s.cnt||{},train:Object.fromEntries(TRAIN.filter(x=>typeof s.train?.[x]==='boolean').map(x=>[x,s.train[x]])),edit:s.edit&&typeof s.edit==='object'?Object.fromEntries(Object.entries(s.edit).filter(([k,v])=>(by[k]||k==='NRV')&&v).map(([k,v])=>[k,Object.fromEntries(['name','text','told','toldText'].filter(x=>typeof v[x]==='string').map(x=>[x,v[x]]))])):{},byRole:s.byRole!==false,dealKey:String(s.dealKey||''),log:Array.isArray(s.log)?s.log.filter(x=>x&&+x.t&&x.k).map(x=>({t:+x.t,k:String(x.k),n:+x.n||0})):[],deal:Array.isArray(s.deal)?s.deal.filter(y=>y&&typeof y.name==='string'&&(by[y.role]||y.role==='NRV')):null,pick:Object.fromEntries(Object.entries(s.pick).filter(([k,v])=>by[k]&&v>0).map(([k,v])=>[k,k==='Regular Wolf'?Math.min(8,Math.floor(v)||1):1]))}:null;
 // evils and third parties show how strong they are for their own side
 const sign=r=>{const x=r.side==='village'?ptsOf(r.id):Math.abs(r.pts);return x>0?'+'+x:String(x).replace('-','−')};
 
@@ -522,6 +523,10 @@ const drawSheet=()=>{if(!side)return;$('sheet').className='sheet '+side;$('sheet
  // built when it opens, then updated in place so nothing jumps
  const p=$('picks'),key=row.join();if(p.dataset.row!==key||!p.children.length){p.dataset.row=key;p.innerHTML=row.map(id=>card(id,'data-pick')).join('')}
  for(const c of p.querySelectorAll('.cell'))refresh(c,'data-pick');};
+const pickKey=()=>JSON.stringify(Object.keys(st.pick).sort().map(k=>[k,st.pick[k]]));
+const whoGot=()=>{const l=[...st.deal].sort((a,b)=>R.indexOf(by[a.role])-R.indexOf(by[b.role])),nr=l.filter(y=>y.role==='NRV'),pvs=l.filter(y=>by[y.role]?.side==='village'&&y.role!=='Cursed').length;
+ return Object.keys(NAMES).map(x=>{const m=l.filter(y=>by[y.role]?.side===x);return m.length?`<div class="${x}"><h3><b>${x==='village'?pvs:m.length}</b>${NAMES[x]}</h3><dl>${m.map(y=>`<dt>${esc(nameOf(y.role))}${st.train[y.role]?' (trains)':''}</dt><dd>${esc(y.name)}${extras(y)?`<small>${esc(extras(y))}</small>`:''}</dd>`).join('')}</dl></div>`:''}).join('')
+  +(nr.length?`<div><h3><b>${nr.length}</b>${esc(nameOf('NRV'))}s</h3><p>${nr.map(y=>esc(y.name)).join(', ')}</p></div>`:'')};
 const draw=()=>{
  const {lo,hi}=st,mid=Math.round((lo+hi)/2),w=fitWant(st.want,lo),jw=st.locked?null:w,t=judge(st.pick,lo,jw),h=judge(st.pick,hi,jw),m=judge(st.pick,mid,jw),v=verdict(m)+(m.part&&m.evil?' so far':''),range=lo<hi;
  const any=t.seats>0||t.cursed>0||!!st.pick.Lovers||!!st.pick.Cupid;
@@ -552,7 +557,9 @@ const draw=()=>{
  const mine=x=>R.filter(r=>r.side===x&&st.pick[r.id]),label=r=>(st.pick[r.id]>1?st.pick[r.id]+'× ':'')+esc(nameOf(r.id))+(st.train[r.id]?' (trains)':'');
  $('chips').innerHTML=!any?'':Object.entries({village:'Village',evil:'Evils',third:'Third party'}).map(([x,n])=>{const l=mine(x).map(r=>`<button class="${x}" data-x="${r.id}" aria-label="Remove ${r.id}">${label(r)} ×</button>`);
   if(x==='village'&&left>0)l.push(`<span>${left} ${esc(nameOf('NRV'))}${left>1?'s':''}</span>`);return l.length?`<h3 class="${x}">${n}</h3><div>${l.join('')}</div>`:''}).join('');
- $('glance').innerHTML=Object.keys(NAMES).map(x=>{const l=mine(x);return l.length?`<div class="${x}"><h3><b>${x==='village'?t.pv:t[x]}</b>${NAMES[x]}</h3>${l.map(r=>`<p>${label(r)}</p>`).join('')}</div>`:''}).join('')+`<div><h3><b>${range?nr(t)+'–'+nr(h):nr(t)}</b>${esc(nameOf('NRV'))}s</h3>${t.cursed?'<p>Including the Cursed</p>':''}</div>`;
+ // once randomised, the summary lists who got what; it goes back to roles alone if the game changes
+ const dealt=st.deal&&st.dealKey===pickKey();$('glance').className=dealt?'who':'';
+ $('glance').innerHTML=dealt?whoGot():Object.keys(NAMES).map(x=>{const l=mine(x);return l.length?`<div class="${x}"><h3><b>${x==='village'?t.pv:t[x]}</b>${NAMES[x]}</h3>${l.map(r=>`<p>${label(r)}</p>`).join('')}</div>`:''}).join('')+`<div><h3><b>${range?nr(t)+'–'+nr(h):nr(t)}</b>${esc(nameOf('NRV'))}s</h3>${t.cursed?'<p>Including the Cursed</p>':''}</div>`;
  $('chosen').innerHTML=Object.keys(NAMES).map(x=>{const l=mine(x);if(x==='village'&&h.nrv>0)l.push({id:'NRV'});return l.length?`<h4 class="${x}">${NAMES[x]}</h4>`+l.map(r=>`<p class="${x}"><span><b>${label(r)}</b>${nameOf(r.id)!==r.id?` <em>${r.id}</em>`:''}<small>${esc(fullOf(r.id))}</small></span><button data-e="${r.id}" aria-label="Edit ${r.id}">Edit</button></p>`).join(''):''}).join('');
  drawSheet();info();document.body.style.setProperty('--bar',$('scale').offsetHeight+'px');spy();
  if(!built){built=true;$('all').innerHTML=Object.keys(NAMES).map(x=>`<div class="${x}" data-side><h3>${NAMES[x]}</h3><div class="grid">${R.filter(r=>r.side===x).map(r=>card(r.id,'data-id')).join('')}</div></div>`).join('')}
@@ -635,7 +642,7 @@ const put=async(b,txt)=>{const was=b.dataset.was||(b.dataset.was=b.textContent);
 $('names').oninput=e=>{st.names=e.target.value;draw()};
 $('deal').onclick=()=>{const l=readNames(st.names),c=counts(),m=most(),all=Object.keys(m).every(k=>m[k]===c[k]);
  const p=all?st.pick:{...draft(st.pick,c)};if(!all)for(const x of ['Cursed','Lovers'])if(st.pick[x])p[x]=1;
- const n=clamp(l.length);change({lo:n,hi:n,range:false,want:{...fitWant(st.want,st.lo),nrv:undefined},deal:deal(l,p),log:[...st.log,{t:Date.now(),k:listKey(l),n:l.length}]});$('dealt').scrollIntoView({block:'nearest'})};
+ const n=clamp(l.length);change({lo:n,hi:n,range:false,want:{...fitWant(st.want,st.lo),nrv:undefined},dealKey:pickKey(),deal:deal(l,p),log:[...st.log,{t:Date.now(),k:listKey(l),n:l.length}]});$('dealt').scrollIntoView({block:'nearest'})};
 $('sort').onclick=()=>{st.byRole=!st.byRole;draw()};
 $('copyall').onclick=e=>put(e.currentTarget,order().map(({y})=>`${y.name} - ${nameOf(y.role)}${extras(y)?' ('+extras(y)+')':''}`).join('\n')+(stamp()?'\n\n'+stamp():''));
 $('copyrec').onclick=e=>{const c=record();put(e.currentTarget,`Role randomiser\n${times(c.n)} for ${c.names} players\n`+c.l.map((x,i)=>(c.n>1?`${i+1}. `:'')+when(x.t)).join('\n'))};
