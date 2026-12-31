@@ -46,7 +46,7 @@ h1{line-height:0;margin-bottom:10px}h1 img{width:min(100%,620px);height:auto}
 .quad .pair button:last-child{order:3}.quad .pair output{order:1;min-width:34px;padding:0 6px;font-size:21px;line-height:32px;background:var(--dark);color:var(--c);border-radius:7px}
 .quad .pair button:hover:not(:disabled){background:#0002}.quad .pair button:disabled{opacity:.25}
 #left[data-w]{min-width:2.9em}
-.sug{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+.sug{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px}.sug button{padding-inline:10px}.sug .main{padding-inline:6px}@media(max-width:420px){.sug button{padding-inline:7px;font-size:15px}.sug .main{padding-inline:4px;font-size:16px}}
 #spare{margin:0 0 8px;font-size:15px;color:var(--t)}#spare:empty{display:none}
 @media(min-width:760px){.quad{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
@@ -55,7 +55,7 @@ h1{line-height:0;margin-bottom:10px}h1 img{width:min(100%,620px);height:auto}
 <div class="pl" id="pl"><div class="row"><span>Player count</span><span class="pair"><button data-s="lo,-1" aria-label="Fewer players">−</button><input id="nmin" type="number" inputmode="numeric" min="6" max="40" aria-label="Player count"><button data-s="lo,1" aria-label="More players">+</button></span></div></div>
 <div class="quad"><div class="row village"><span>Roled villagers</span><span class="pair"><button data-w="pv,-1" aria-label="Fewer: Roled villagers">−</button><output data-wo="pv"></output><button data-w="pv,1" aria-label="More: Roled villagers">+</button></span></div><div class="row evil"><span>Evils</span><span class="pair"><button data-w="evil,-1" aria-label="Fewer: Evils">−</button><output data-wo="evil"></output><button data-w="evil,1" aria-label="More: Evils">+</button></span></div><div class="row third"><span>Third party</span><span class="pair"><button data-w="third,-1" aria-label="Fewer: Third party">−</button><output data-wo="third"></output><button data-w="third,1" aria-label="More: Third party">+</button></span></div><div class="row "><span>NRVs</span><span class="pair"><button data-w="nrv,-1" aria-label="Fewer: NRVs">−</button><output id="left"></output><button data-w="nrv,1" aria-label="More: NRVs">+</button></span></div></div>
 <p id="spare"></p>
-<div class="sug"><button id="random" class="main">Suggest me a game</button><button data-undo>Undo</button><button data-redo>Redo</button></div>
+<div class="sug"><button id="random" class="main">Suggest me a game</button><button data-undo>Undo</button><button data-redo>Redo</button><button data-clear>Clear</button></div>
 </header>
 <div id="top"></div>
 <style>
@@ -146,7 +146,7 @@ body[data-locked=yes] #build,body:not([data-tab=roll]) #dealer,body:not([data-ta
 <ul id="notes"></ul>
 <div id="chips"></div>
 <div id="ideas" class="ideas"></div>
-<div class="bar"><button data-undo>Undo</button><button data-redo>Redo</button><button id="clear">Clear</button></div>
+<div class="bar"><button data-undo>Undo</button><button data-redo>Redo</button><button id="clear" data-clear>Clear</button></div>
 <button id="next" class="main">Confirm game</button>
 </section>
 </main>
@@ -562,7 +562,7 @@ const draw=()=>{
  if($('find').value!==st.q)$('find').value=st.q;
  for(const o of document.querySelectorAll('[data-wo]'))o.textContent=w[o.dataset.wo];
  drawDeal();
- for(const u of document.querySelectorAll('[data-undo]'))u.disabled=!past.length;for(const u of document.querySelectorAll('[data-redo]'))u.disabled=!future.length;
+ for(const u of document.querySelectorAll('[data-clear]'))u.disabled=!Object.keys(st.pick).length;for(const u of document.querySelectorAll('[data-undo]'))u.disabled=!past.length;for(const u of document.querySelectorAll('[data-redo]'))u.disabled=!future.length;
  if(live)try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}
 };
 // the four numbers never add up to more than the players; NRVs give way first
@@ -643,7 +643,7 @@ $('train').onclose=()=>{const v=$('train').returnValue==='yes';$('train').return
 $('tyes').onclick=()=>$('train').close('yes');$('tno').onclick=()=>$('train').close('no');
 $('etrain').onchange=e=>setTrain(editing,e.target.checked);
 const suggest=()=>{st={...st,train:{}};const w=fitWant(st.want,st.lo),want={...w,nrv:st.lo-w.pv-w.evil-w.third},p=randomGame(st.lo,st.hi,want);if(p)change({pick:p,want})};
-$('clear').onclick=()=>change({pick:{}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-clear]')&&Object.keys(st.pick).length)change({pick:{},train:{}})});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-undo],[data-redo]');if(!b)return;const a='undo'in b.dataset?past:future,z=a===past?future:past,p=a.pop();if(p){z.push(snap());st={...st,...p};draw()}});
 $('random').onclick=()=>{suggest()};
 $('find').oninput=e=>{st.q=e.target.value;draw()};
