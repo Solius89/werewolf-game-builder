@@ -111,6 +111,7 @@ body[data-locked=yes] #build,body:not([data-tab=roll]) #dealer,body:not([data-ta
 .role i{font-style:normal;font-weight:500;white-space:nowrap}
 .role small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;font-size:15px;line-height:1.3}.role em{font-style:normal;font-size:15px;font-weight:700}
 .role em:empty{display:none}
+.role em.clash{align-self:flex-start;margin-top:3px;padding:0 8px;border-radius:6px;background:#ffa63d;color:var(--dark)}.notes .clash,#notes .clash{border-color:#ffa63d;color:#ffc27a}
 @media(hover:hover){.role:hover:not(:disabled){border-color:var(--c)}}
 .role small{color:var(--ink)}.role.full:not([aria-pressed=true]){opacity:.42}.role[aria-pressed=true]{background:var(--c);color:var(--dark);border-color:var(--c)}.role[aria-pressed=true] small{color:var(--dark)}
 .role[aria-pressed=true] b span::before{content:"✓ "}
@@ -411,7 +412,7 @@ const notes=(pick,lo,hi=lo,w=null)=>{
  if(done&&t.evil&&t.village&&!has(INFO))o.push('The village has no information role');
  if(pick.Breaker&&!has(['Bodyguard','Sacrificial Bodyguard']))o.push('Breaker has no Bodyguard to get past');
  if(pick.Trickster&&!has(['Seer','Insane Seer','Priest','Oracle','Bureaucrat']))o.push('Trickster has no results to fake');
- for(const [a,b,why] of CLASH)if(pick[a]&&pick[b])o.push(`${a} and ${b}: ${why}`);
+ for(const [a,b,why] of CLASH)if(pick[a]&&pick[b])o.push(`${a} and ${b} clash: ${why}`);
  return o};
 const ideas=(pick,n,w)=>{
  const t=judge(pick,n,w),seen=new Set,out=[];if(!t.seats)return out;
@@ -514,7 +515,7 @@ const full=(id,pick=st.pick)=>{if(pick[id]&&id!=='Regular Wolf')return'';const w
 const fullText=k=>{const w=fitWant(st.want,st.lo),n=w[k],what={pv:['roled villager','roled villagers'],evil:['evil','evils'],third:['third party','third party roles'],nrv:['NRV','NRVs']}[k];
  return n?`You have ${n===1?'your 1 '+what[0]:'all '+n+' '+what[1]}. Raise the number at the top to add more`:`${what[1][0].toUpperCase()+what[1].slice(1)} are set to 0. Raise the number at the top to add one`};
 const card=(id,attr)=>{const on=!!st.pick[id],bl=blockers(st.pick,id),wn=bundle(id).slice(1);
- return`<div class="cell" data-cell="${id}"><div class="card ${by[id].side}"><button class="role${!st.pick[id]&&full(id)?' full':''}" ${attr}="${id}" aria-pressed="${on}" ${!on&&hard(st.pick,id)?'disabled':''}><b><span>${st.pick[id]>1?`<u>×${st.pick[id]}</u> `:''}${esc(nameOf(id))}</span><i>${sign(by[id])}</i></b><small>${esc(shortOf(id))}</small><em>${bl.length?'Clashes with '+bl.join(', '):wn.length?'Comes with '+wn.join(', '):''}</em></button><button class="ced" data-e="${id}">Edit</button></div></div>`};
+ return`<div class="cell" data-cell="${id}"><div class="card ${by[id].side}"><button class="role${!st.pick[id]&&full(id)?' full':''}" ${attr}="${id}" aria-pressed="${on}" ${!on&&hard(st.pick,id)?'disabled':''}><b><span>${st.pick[id]>1?`<u>×${st.pick[id]}</u> `:''}${esc(nameOf(id))}</span><i>${sign(by[id])}</i></b><small>${esc(shortOf(id))}</small><em${bl.length?' class="clash"':''}>${bl.length?'Clashes with '+bl.join(', '):wn.length?'Comes with '+wn.join(', '):''}</em></button><button class="ced" data-e="${id}">Edit</button></div></div>`};
 const refresh=(c,attr)=>{const t=document.createElement('template');t.innerHTML=card(c.dataset.cell,attr);const o=c.querySelector('.role'),n=t.content.querySelector('.role');
  if(o.innerHTML!==n.innerHTML)o.innerHTML=n.innerHTML;o.className=n.className;o.setAttribute('aria-pressed',n.getAttribute('aria-pressed'));o.disabled=n.disabled;};
 const drawSheet=()=>{if(!side)return;$('sheet').className='sheet '+side;$('sheeth').textContent=NAMES[side];
@@ -545,7 +546,7 @@ const draw=()=>{
  const tile=(c,have,goal,n)=>{const d=goal-have,k=d>0?'need':d<0?'over':goal?'done':'none';
   return`<button class="${c} ${k}" data-side-open="${c}"><b>${have}<small> of </small><u>${goal}</u></b><em>${d>0?d+' to pick':d<0?-d+' over':goal?'✓':'+'}</em><span>${n}</span></button>`};
  $('counts').innerHTML=tile('village',t.pv,w.pv,'Roled villagers')+`<div><b>${plan}</b><span>${t.cursed?'NRVs inc. Cursed':'NRVs'}</span></div>`+tile('evil',t.evil,w.evil,'Evils')+tile('third',t.third,w.third,'Third party');
- const nt=notes(st.pick,lo,hi,jw).map(x=>`<li>${x}</li>`).join('');for(const k of ['notes','snotes'])$(k).innerHTML=nt;
+ const nt=notes(st.pick,lo,hi,jw).map(x=>`<li${/ clash: /.test(x)?' class="clash"':''}>${x}</li>`).join('');for(const k of ['notes','snotes'])$(k).innerHTML=nt;
  const sg=ideas(st.pick,mid,w),sh=sg.length?'<h3>Suggestions</h3>'+sg.map(x=>`<button class="${by[x.id].side}" data-add="${x.id}" data-out="${x.out||''}"><b>${x.out?`Swap ${esc(nameOf(x.out))} for ${esc(nameOf(x.id))}`:'+ '+esc(nameOf(x.id))}</b><small>${x.why}</small></button>`).join(''):'';$('ideas').innerHTML=$('wideas').innerHTML=sh;
  $('force').innerHTML=any?force(m):'';$('wsay').textContent=$('ssay').textContent=any?reason(m,w):'';$('whyh').textContent=v;
  const mine=x=>R.filter(r=>r.side===x&&st.pick[r.id]),label=r=>(st.pick[r.id]>1?st.pick[r.id]+'× ':'')+esc(nameOf(r.id))+(st.train[r.id]?' (trains)':'');
