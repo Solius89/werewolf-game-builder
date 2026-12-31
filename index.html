@@ -587,7 +587,7 @@ let home='all';const spy=()=>{let k='all';if(st.locked)return;for(const d of doc
  if(k==='all'||k==='village'&&home==='village')k=home;
  for(const b of document.querySelectorAll('[data-show]'))b.setAttribute('aria-pressed',b.dataset.show===k)};
 const jump=k=>{home=k==='village'?k:'all';if(st.q){st.q='';draw()}const d=k==='all'?document.querySelector('[data-side]'):document.querySelector(`[data-side].${k}`),by=d.getBoundingClientRect().top-edge()-(k==='all'?14:0);
- const o={top:by,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'};if(inner())k==='all'?$('all').scrollTo({...o,top:0}):$('all').scrollBy(o);else scrollBy(o)};
+ const o={top:by,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'};if(inner())k==='all'?$('all').scrollTo({...o,top:0}):$('all').scrollBy(o);else scrollBy(o);spy()};
 $('show').onclick=e=>{const b=e.target.closest('button');if(b)jump(b.dataset.show)};
 addEventListener('scroll',spy,{passive:true,capture:true});addEventListener('resize',()=>{document.body.style.setProperty('--bar',$('scale').offsetHeight+'px');spy()});
 $('chips').onclick=e=>{const b=e.target.closest('[data-x]');if(b)toggle(b.dataset.x)};
