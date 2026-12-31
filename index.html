@@ -576,7 +576,7 @@ const draw=()=>{
  if($('find').value!==st.q)$('find').value=st.q;
  for(const o of document.querySelectorAll('[data-wo]'))o.textContent=w[o.dataset.wo];
  drawDeal();
- for(const u of document.querySelectorAll('[data-clear]'))u.disabled=!Object.keys(st.pick).length;for(const u of document.querySelectorAll('[data-undo]'))u.disabled=!past.length;for(const u of document.querySelectorAll('[data-redo]'))u.disabled=!future.length;
+ for(const u of document.querySelectorAll('[data-clear]'))u.disabled=!hasAny();for(const u of document.querySelectorAll('[data-undo]'))u.disabled=!past.length;for(const u of document.querySelectorAll('[data-redo]'))u.disabled=!future.length;
  if(live)try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}
 };
 // the four numbers never add up to more than the players; NRVs give way first
@@ -585,6 +585,9 @@ const fitWant=(x,n)=>{const a=wants(n,x),w={pv:a.pv,evil:a.evil,third:a.third,nr
  let over=w.pv+w.evil+w.third+w.nrv-n;for(const [k,min] of [['nrv',have.cursed],['pv',have.pv],['third',have.third],['evil',Math.max(1,have.evil)]]){const c=Math.min(Math.max(0,over),Math.max(0,w[k]-min));w[k]-=c;over-=c}return w};
 const snap=()=>({lo:st.lo,hi:st.hi,range:st.range,pick:st.pick,want:st.want,cnt:st.cnt,train:st.train});
 const hush=()=>{try{$('toast').hidePopover()}catch{}};
+// Clear also empties the randomiser. Undo can bring that back, but only while nothing newer has been randomised
+const hasAny=()=>Object.keys(st.pick).length>0||!!st.names||!!st.deal;
+const whole=()=>({...snap(),wiped:{names:st.names,deal:st.deal,dealKey:st.dealKey,at:st.log.length}});
 const change=o=>{hush();past.push(snap());future=[];if(o.pick)o={cnt:{},...o};if(past.length>60)past.shift();st={...st,...o};draw()};
 
 // with a mouse, the strip under the list shows the full description of the role you are over
@@ -660,8 +663,8 @@ $('train').onclose=()=>{const v=$('train').returnValue==='yes';$('train').return
 $('tyes').onclick=()=>$('train').close('yes');$('tno').onclick=()=>$('train').close('no');
 $('etrain').onchange=e=>setTrain(editing,e.target.checked);
 const suggest=()=>{st={...st,train:{}};const w=fitWant(st.want,st.lo),want={...w,nrv:st.lo-w.pv-w.evil-w.third},p=randomGame(st.lo,st.hi,want);if(p)change({pick:p,want})};
-document.addEventListener('click',e=>{if(e.target.closest('[data-clear]')&&Object.keys(st.pick).length)change({pick:{},train:{}})});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-undo],[data-redo]');if(!b)return;const a='undo'in b.dataset?past:future,z=a===past?future:past,p=a.pop();if(p){z.push(snap());st={...st,...p};draw()}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-clear]')&&hasAny()){const keep=whole();change({pick:{},train:{},names:'',deal:null,dealKey:''});past[past.length-1]=keep}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-undo],[data-redo]');if(!b)return;const a='undo'in b.dataset?past:future,z=a===past?future:past,p=a.pop();if(p){const{wiped:v,...q}=p;z.push(v?whole():snap());st={...st,...q};if(v&&v.at===st.log.length)st={...st,names:v.names,deal:v.deal,dealKey:v.dealKey};draw()}});
 $('random').onclick=()=>{suggest()};
 $('find').oninput=e=>{st.q=e.target.value;draw()};
 $('copy').onclick=async()=>{
