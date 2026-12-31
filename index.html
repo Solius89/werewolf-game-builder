@@ -252,6 +252,7 @@ body[data-step] #steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)
 #steps button[aria-current]{border-color:var(--ink);color:var(--ink);font-weight:700}#steps button.did{border-color:var(--v)}#steps button:disabled{opacity:.6}
 body[data-step] #walk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;position:fixed;inset:auto 0 0;z-index:5;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--deep);border-top:1px solid var(--line)}
 #walk button{min-height:50px;font-size:18px}#walk button:disabled{opacity:1;background:var(--line);color:var(--soft);border-color:var(--line)}
+#walk::after{content:"";position:absolute;inset:100% 0 auto;height:50vh;background:var(--deep)}#tell.bad{color:#ffa63d;font-weight:700}
 body[data-step] #toast{bottom:88px}
 body[data-step] #game,body[data-step] #scale .seg,body[data-step] #done,body[data-step] #sum{display:none!important}
 /* 1 players */
@@ -277,7 +278,7 @@ body[data-step="2"] .ced{display:block}body[data-step="2"] .role i{margin-right:
 body[data-step="2"] .info{display:none}body[data-step] #wnotes{display:block}
 /* 3 names */
 body[data-step="3"] :is(#setup,#scale,.trio,#sort){display:none}body[data-step="3"] #names{min-height:38vh}
-body[data-step="3"] #dealer .wrap{padding-top:16px}body[data-step="3"] :is(#hands,#copyall){display:none}body[data-step="3"] #past{margin-top:4px}
+body[data-step="3"] #dealer .wrap{padding-top:16px}body[data-step="3"] #past{margin-top:4px}
 body[data-step="3"] #deal{min-height:50px}body[data-step="3"].dealt #deal{background:var(--panel);color:var(--ink);border-color:var(--line)}body[data-step="3"].dealt #names{min-height:110px;height:110px}
 /* 4 your game */
 body[data-step="4"] #setup{display:none}body[data-step="4"] #scale{position:static;margin-top:10px}body[data-step="4"] #final{padding-top:16px}
@@ -547,6 +548,9 @@ const when=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',ye
 const record=()=>{const z=st.log[st.log.length-1];if(!z||!st.deal)return null;const l=st.log.filter(x=>x.k===z.k);return{n:l.length,t:z.t,l,names:z.n}};
 const times=n=>'Randomised '+(n===1?'once':n===2?'twice':n+' times');
 const stamp=()=>{const c=record();return c?`${times(c.n)}, ${c.n>1?'last on ':''}${when(c.t)}`:''};
+// results only stand while the names and the roles are the ones that were randomised
+const sameNames=()=>!!st.deal&&nameGap()===0&&readNames(st.names).sort().join('\n')===st.deal.map(y=>y.name).sort().join('\n');
+const nameGap=()=>readNames(st.names).length-st.lo;
 const drawDeal=()=>{
  const rec=record();$('stamp').textContent=stamp();
  $('past').hidden=!st.log.length;$('pastn').textContent=`History (${st.log.length})`;
@@ -554,9 +558,9 @@ const drawDeal=()=>{
  const m=most(),c=counts(),l=readNames(st.names),need=c.pv+c.evil+c.third+(st.pick.Cursed?1:0);
  if($('names').value!==st.names)$('names').value=st.names;
  for(const o of document.querySelectorAll('[data-co]'))o.textContent=`${c[o.dataset.co]} of ${m[o.dataset.co]}`;
- $('tell').textContent=l.length?`${l.length} players`+(l.length<need?`, ${need-l.length} too few for these roles`:`, ${l.length-need} NRVs`):'';
- $('deal').disabled=!l.length||l.length<need;$('deal').textContent=st.deal?'Randomise again':'Randomise roles';
- $('dealt').hidden=!st.deal;$('sort').textContent=st.byRole?'Sort by player':'Sort by role';
+ const gap=nameGap();$('tell').className=gap>0?'bad':'';$('tell').textContent=!l.length?`${st.lo} names needed`:gap>0?`${l.length} names, ${gap} too many for ${st.lo} players`:gap<0?`${l.length} of ${st.lo} names, ${-gap} to go`:`${l.length} players, ${l.length-need} NRVs`;
+ $('deal').disabled=gap!==0||l.length<need;$('deal').textContent=st.deal?'Randomise again':'Randomise roles';
+ $('dealt').hidden=!sameNames();$('sort').textContent=st.byRole?'Sort by player':'Sort by role';
  $('hands').innerHTML=order().map(({y,i})=>`<p class="${by[y.role]?.side||'none'}"><b>${esc(y.name)}</b><span><i>${esc(nameOf(y.role))}</i><small>${esc([nameOf(y.role)!==y.role&&y.role,extras(y)].filter(Boolean).join(', '))}</small></span><button data-m="${i}" aria-label="Copy message for ${esc(y.name)}">Copy PM</button></p>`).join('');
 };
 const sides=m=>{
@@ -607,7 +611,7 @@ const drawSteps=(t,w,room,dealt)=>{const b=document.body;$('mode').textContent=s
  for(const [k,a,g] of [['village',t.pv,w.pv],['evil',t.evil,w.evil],['third',t.third,w.third]])document.querySelector(`[data-got="${k}"]`).textContent=`${a} of ${g}${g&&a===g?' ✓':''}`;
  $('wback').hidden=n===1;$('wnext').hidden=n===4;$('walk').style.gridTemplateColumns=n===1||n===4?'minmax(0,1fr)':'';
  $('wnext').disabled=n<4&&!can[n-1];
- $('wnext').textContent=n===1?(room>0?`${room} place${room>1?'s':''} still spare`:w.evil?'Choose roles':'Needs at least 1 evil'):n===2?(left?`${left} still to pick`:$('next').disabled?$('next').textContent:'Add players'):dealt?'See your game':'Randomise first'};
+ $('wnext').textContent=n===1?(room>0?`${room} place${room>1?'s':''} still spare`:w.evil?'Choose roles':'Needs at least 1 evil'):n===2?(left?`${left} still to pick`:$('next').disabled?$('next').textContent:'Add players'):dealt?'See your game':nameGap()>0?`${nameGap()} name${nameGap()>1?'s':''} too many`:nameGap()<0?`${-nameGap()} name${nameGap()<-1?'s':''} to go`:'Randomise first'};
 const draw=()=>{
  if(stepped()&&st.tab==='sum')st.tab='roll';
  const {lo,hi}=st,mid=Math.round((lo+hi)/2),w=fitWant(st.want,lo),jw=st.locked?null:w,t=judge(st.pick,lo,jw),h=judge(st.pick,hi,jw),m=judge(st.pick,mid,jw),v=verdict(m)+(m.part&&m.evil?' so far':''),range=lo<hi;
@@ -643,7 +647,7 @@ const draw=()=>{
  $('chips').innerHTML=!any?'':Object.entries({village:'Village',evil:'Evils',third:'Third party'}).map(([x,n])=>{const l=mine(x).map(r=>`<button class="${x}" data-x="${r.id}" aria-label="Remove ${r.id}">${label(r)} ×</button>`);
   if(x==='village'&&left>0)l.push(`<span>${left} ${esc(nameOf('NRV'))}${left>1?'s':''}</span>`);return l.length?`<h3 class="${x}">${n}</h3><div>${l.join('')}</div>`:''}).join('');
  // once randomised, the summary lists who got what; it goes back to roles alone if the game changes
- const dealt=st.deal&&st.dealKey===pickKey();$('glance').className=dealt?(st.sumBy==='side'?'who':'flat'):'';$('by').hidden=!dealt;$('done').disabled=!dealt;$('fstamp').textContent=stamp();$('flist').innerHTML=st.deal?finalList():'';for(const b of document.querySelectorAll('[data-by]'))b.setAttribute('aria-pressed',b.dataset.by===st.sumBy);
+ const dealt=sameNames()&&st.dealKey===pickKey();$('glance').className=dealt?(st.sumBy==='side'?'who':'flat'):'';$('by').hidden=!dealt;$('done').disabled=!dealt;$('fstamp').textContent=stamp();$('flist').innerHTML=st.deal?finalList():'';for(const b of document.querySelectorAll('[data-by]'))b.setAttribute('aria-pressed',b.dataset.by===st.sumBy);
  $('glance').innerHTML=dealt?whoGot():Object.keys(NAMES).map(x=>{const l=mine(x);return l.length?`<div class="${x}"><h3><b>${x==='village'?t.pv:t[x]}</b>${NAMES[x]}</h3>${l.map(r=>`<p>${label(r)}</p>`).join('')}</div>`:''}).join('')+`<div><h3><b>${range?nr(t)+'–'+nr(h):nr(t)}</b>${esc(nameOf('NRV'))}s</h3>${t.cursed?'<p>Including the Cursed</p>':''}</div>`;
  $('chosen').innerHTML=Object.keys(NAMES).map(x=>{const l=mine(x);if(x==='village'&&h.nrv>0)l.push({id:'NRV'});return l.length?`<h4 class="${x}">${NAMES[x]}</h4>`+l.map(r=>`<p class="${x}"><span><b>${label(r)}</b>${nameOf(r.id)!==r.id?` <em>${r.id}</em>`:''}<small>${esc(fullOf(r.id))}</small></span><button data-e="${r.id}" aria-label="Edit ${r.id}">Edit</button></p>`).join(''):''}).join('');
  drawSheet();info();drawSteps(t,w,Math.max(0,room),dealt);document.body.style.setProperty('--bar',$('scale').offsetHeight+'px');spy();
@@ -740,7 +744,7 @@ const put=async(b,txt)=>{const was=b.dataset.was||(b.dataset.was=b.textContent);
 $('names').oninput=e=>{st.names=e.target.value;draw()};
 $('deal').onclick=()=>{const l=readNames(st.names),c=counts(),m=most(),all=Object.keys(m).every(k=>m[k]===c[k]);
  const p=all?st.pick:{...draft(st.pick,c)};if(!all)for(const x of ['Cursed','Lovers'])if(st.pick[x])p[x]=1;
- const n=clamp(l.length);change({lo:n,hi:n,range:false,want:{...fitWant(st.want,st.lo),nrv:undefined},dealKey:pickKey(),sent:{},deal:deal(l,p),log:[...st.log,{t:Date.now(),k:listKey(l),n:l.length}]});$('dealt').scrollIntoView({block:'nearest'})};
+ const n=clamp(l.length);change({lo:n,hi:n,range:false,want:{...fitWant(st.want,st.lo),nrv:undefined},dealKey:pickKey(),sent:{},deal:deal(l,p),log:[...st.log,{t:Date.now(),k:listKey(l),n:l.length}]});$('names').blur();$('dealt').scrollIntoView({block:stepped()?'start':'nearest'})};
 $('sort').onclick=()=>{st.byRole=!st.byRole;draw()};
 const copyAll=e=>put(e.currentTarget,order().map(({y})=>`${y.name} - ${nameOf(y.role)}${extras(y)?' ('+extras(y)+')':''}`).join('\n')+(stamp()?'\n\n'+stamp():''));
 $('copyall').onclick=e=>copyAll(e);$('copyrec').onclick=e=>copyTime(e);
