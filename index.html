@@ -92,7 +92,7 @@ body[data-locked=yes] #setup{display:none}
 </div></div>
 <style>
 main{display:grid;grid-template-columns:minmax(0,1fr);gap:22px 32px;padding-block:12px 60px}
-body[data-locked=yes] #build,body:not([data-tab=roll]) #dealer,body:not([data-tab=sum]) #sum{display:none}
+body[data-locked=yes] #build,body:not([data-tab=roll]) #dealer,body:not([data-tab=sum]) #sum,body:not([data-tab=final]) #final,body[data-tab=final] #scale .seg [data-tab-to]{display:none}
 @media(max-width:899px){#game{order:-1}}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
 #find{width:100%;min-height:46px;font-size:17px;border:1px solid var(--line);border-radius:8px;background:var(--deep);padding:8px 14px}
@@ -193,11 +193,25 @@ body[data-locked=yes] #build,body:not([data-tab=roll]) #dealer,body:not([data-ta
 <h3 class="sec">Names and descriptions</h3>
 <div id="chosen"></div>
 </section>
+<style>
+#final{padding-block:22px 60px}#final .stamp{margin:4px 0 12px;color:var(--soft)}
+#fby{max-width:380px}#final h3{margin:18px 0 6px;font-size:20px;color:var(--c,var(--soft))}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:6px}
+.cards p{margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--c,var(--soft));color:var(--dark);border-radius:8px;padding:5px 6px 5px 13px;font-size:17px;line-height:1.25}
+.cards :is(b,span){overflow-wrap:anywhere}.cards small{display:block;font-size:14px}
+.cards button{min-height:36px;padding:2px 10px;font-size:15px;background:var(--dark);color:var(--ink);border:0;min-width:84px}.cards button.sent{background:none;color:var(--dark);font-weight:700}
+</style>
+<section id="final" class="wrap" aria-label="Your game">
+<h2>Your game</h2><p class="stamp" id="fstamp"></p>
+<div class="seg" id="fby"><button data-by="side">Faction</button><button data-by="name">Player</button><button data-by="role">Role</button></div>
+<div id="flist"></div>
+<div class="bar"><button id="fcopy">Copy all</button><button id="ftime">Copy timestamp</button></div>
+</section>
 <section id="dealer" aria-label="Role randomiser"><div class="wrap">
 <div><h2>Role randomiser</h2><textarea id="names" placeholder="Player list" aria-label="Player list" spellcheck="false"></textarea><p id="tell" aria-live="polite"></p>
 <div class="row village"><span>Roled villagers</span><span class="pair"><button data-c="pv,-1" aria-label="Fewer: Roled villagers">−</button><output data-co="pv"></output><button data-c="pv,1" aria-label="More: Roled villagers">+</button></span></div><div class="row evil"><span>Evils</span><span class="pair"><button data-c="evil,-1" aria-label="Fewer: Evils">−</button><output data-co="evil"></output><button data-c="evil,1" aria-label="More: Evils">+</button></span></div><div class="row third"><span>Third party</span><span class="pair"><button data-c="third,-1" aria-label="Fewer: Third party">−</button><output data-co="third"></output><button data-c="third,1" aria-label="More: Third party">+</button></span></div>
 <button id="deal" class="main">Randomise roles</button></div>
-<div id="dealt" hidden><p id="stamp"></p><div class="bar"><button id="copyall">Copy all</button><button id="copyrec">Copy timestamp</button><button id="sort"></button></div><div id="hands"></div><details id="past"><summary id="pastn"></summary><ol id="pastl" reversed></ol></details></div>
+<div id="dealt" hidden><p id="stamp"></p><div class="bar"><button id="done" class="main">Confirm roles</button><button id="copyall">Copy all</button><button id="copyrec">Copy timestamp</button><button id="sort"></button></div><div id="hands"></div><details id="past"><summary id="pastn"></summary><ol id="pastl" reversed></ol></details></div>
 </div></section>
 <style>
 @media(min-width:1000px) and (min-height:600px){
@@ -219,8 +233,8 @@ body[data-locked=no] #build{display:contents}
 #game{padding-bottom:0}#next{position:sticky;bottom:14px;margin:14px 0;box-shadow:0 0 0 14px var(--deep)}#next:disabled{opacity:1;background:var(--line);color:var(--soft)}
 #score{font-size:38px}#score.full{font-size:31px}
 .role small{font-size:16px}
-#sum,#dealer{grid-area:right;overflow:auto;padding-block:20px 40px;background:var(--bg)}
-#dealer .wrap{padding-block:0}#sum{padding-inline:28px}
+#sum,#dealer,#final{grid-area:right;overflow:auto;padding-block:20px 40px;background:var(--bg)}
+#dealer .wrap{padding-block:0}#sum,#final{padding-inline:28px}
 body[data-locked=yes] #scale{grid-row:2/4}
 body[data-locked=yes] #lean{margin-top:4vh}
 #scale .seg{max-width:none;margin-top:14px}
@@ -474,9 +488,9 @@ const pm=id=>{const e=st.edit[id]||{},o=TOLD[id];if(!o)return{name:id==='Masons'
 const message=y=>{const m=pm(y.role);return`Your role is ${m.name}${m.text.trim()?'\n\n'+m.text.trim():''}`};
 
 const $=i=>document.getElementById(i),KEY='werewolf-builder-1';
-let st={lo:20,hi:20,range:false,tab:'roles',show:'all',locked:false,pick:{},q:'',names:'',want:{},cnt:{},edit:{},train:{},deal:null,dealKey:'',sumBy:'side',log:[],byRole:true},past=[],future=[],live=false;
+let st={lo:20,hi:20,range:false,tab:'roles',show:'all',locked:false,pick:{},q:'',names:'',want:{},cnt:{},edit:{},train:{},deal:null,dealKey:'',sent:{},sumBy:'side',log:[],byRole:true},past=[],future=[],live=false;
 const clamp=x=>Math.min(40,Math.max(6,Math.round(+x)||20));
-const valid=s=>s&&typeof s==='object'&&s.pick&&typeof s.pick==='object'?{lo:clamp(s.lo??s.n),hi:Math.max(clamp(s.lo??s.n),clamp(s.hi??s.n)),range:s.range??((s.lo??s.n)<(s.hi??s.n)),tab:['roles','game','sum','roll'].includes(s.tab)?s.tab:'roles',show:'all',locked:!!(s.locked??(s.tab==='roll'&&s.deal)),q:String(s.q||''),names:String(s.names||''),want:s.want||{},cnt:s.cnt||{},train:Object.fromEntries(TRAIN.filter(x=>typeof s.train?.[x]==='boolean').map(x=>[x,s.train[x]])),edit:s.edit&&typeof s.edit==='object'?Object.fromEntries(Object.entries(s.edit).filter(([k,v])=>(by[k]||k==='NRV')&&v).map(([k,v])=>[k,Object.fromEntries(['name','text','told','toldText'].filter(x=>typeof v[x]==='string').map(x=>[x,v[x]]))])):{},byRole:s.byRole!==false,dealKey:String(s.dealKey||''),sumBy:['side','name','role'].includes(s.sumBy)?s.sumBy:'side',log:Array.isArray(s.log)?s.log.filter(x=>x&&+x.t&&x.k).map(x=>({t:+x.t,k:String(x.k),n:+x.n||0})):[],deal:Array.isArray(s.deal)?s.deal.filter(y=>y&&typeof y.name==='string'&&(by[y.role]||y.role==='NRV')):null,pick:Object.fromEntries(Object.entries(s.pick).filter(([k,v])=>by[k]&&v>0).map(([k,v])=>[k,k==='Regular Wolf'?Math.min(8,Math.floor(v)||1):1]))}:null;
+const valid=s=>s&&typeof s==='object'&&s.pick&&typeof s.pick==='object'?{lo:clamp(s.lo??s.n),hi:Math.max(clamp(s.lo??s.n),clamp(s.hi??s.n)),range:s.range??((s.lo??s.n)<(s.hi??s.n)),tab:['roles','game','sum','roll','final'].includes(s.tab)?s.tab:'roles',show:'all',locked:!!(s.locked??(s.tab==='roll'&&s.deal)),q:String(s.q||''),names:String(s.names||''),want:s.want||{},cnt:s.cnt||{},train:Object.fromEntries(TRAIN.filter(x=>typeof s.train?.[x]==='boolean').map(x=>[x,s.train[x]])),edit:s.edit&&typeof s.edit==='object'?Object.fromEntries(Object.entries(s.edit).filter(([k,v])=>(by[k]||k==='NRV')&&v).map(([k,v])=>[k,Object.fromEntries(['name','text','told','toldText'].filter(x=>typeof v[x]==='string').map(x=>[x,v[x]]))])):{},byRole:s.byRole!==false,dealKey:String(s.dealKey||''),sent:s.sent&&typeof s.sent==='object'?s.sent:{},sumBy:['side','name','role'].includes(s.sumBy)?s.sumBy:'side',log:Array.isArray(s.log)?s.log.filter(x=>x&&+x.t&&x.k).map(x=>({t:+x.t,k:String(x.k),n:+x.n||0})):[],deal:Array.isArray(s.deal)?s.deal.filter(y=>y&&typeof y.name==='string'&&(by[y.role]||y.role==='NRV')):null,pick:Object.fromEntries(Object.entries(s.pick).filter(([k,v])=>by[k]&&v>0).map(([k,v])=>[k,k==='Regular Wolf'?Math.min(8,Math.floor(v)||1):1]))}:null;
 // evils and third parties show how strong they are for their own side
 const sign=r=>{const x=r.side==='village'?ptsOf(r.id):Math.abs(r.pts);return x>0?'+'+x:String(x).replace('-','−')};
 
@@ -530,13 +544,18 @@ const drawSheet=()=>{if(!side)return;$('sheet').className='sheet '+side;$('sheet
 const pickKey=()=>JSON.stringify(Object.keys(st.pick).sort().map(k=>[k,st.pick[k]]));
 const flat=k=>{const key=y=>k==='name'?y.name:nameOf(y.role),l=[...st.deal].sort((a,b)=>key(a).localeCompare(key(b),undefined,{sensitivity:'base',numeric:true})||a.name.localeCompare(b.name));
  return l.map(y=>{const a=`<b>${esc(y.name)}</b>`,c=`<span>${esc(nameOf(y.role))}${extras(y)?`<small>${esc(extras(y))}</small>`:''}</span>`;return`<p class="${by[y.role]?.side||''}">${k==='name'?a+c:c+a}</p>`}).join('')};
+const sorted=k=>{const key=y=>k==='name'?y.name:nameOf(y.role);return[...st.deal].sort((a,b)=>key(a).localeCompare(key(b),undefined,{sensitivity:'base',numeric:true})||a.name.localeCompare(b.name))};
+const finalList=()=>{const row=y=>{const i=st.deal.indexOf(y),sent=st.sent[i];return`<p class="${by[y.role]?.side||''}"><b>${esc(y.name)}</b><span>${esc(nameOf(y.role))}${extras(y)?`<small>${esc(extras(y))}</small>`:''}</span><button data-m="${i}" class="${sent?'sent':''}" aria-label="Copy message for ${esc(y.name)}">${sent?'✓ Copied':'Copy PM'}</button></p>`};
+ if(st.sumBy!=='side')return`<div class="cards" style="margin-top:14px">${sorted(st.sumBy).map(row).join('')}</div>`;
+ const l=[...st.deal].sort((a,b)=>R.indexOf(by[a.role])-R.indexOf(by[b.role])),of=x=>l.filter(y=>(by[y.role]?.side||'nrv')===x);
+ return[['village',NAMES.village],['nrv',nameOf('NRV')+'s'],['evil',NAMES.evil],['third',NAMES.third]].map(([x,n])=>of(x).length?`<h3 class="${x}">${esc(n)}</h3><div class="cards">${of(x).map(row).join('')}</div>`:'').join('')};
 const whoGot=()=>{if(st.sumBy!=='side')return flat(st.sumBy);const l=[...st.deal].sort((a,b)=>R.indexOf(by[a.role])-R.indexOf(by[b.role])),nr=l.filter(y=>y.role==='NRV'),pvs=l.filter(y=>by[y.role]?.side==='village'&&y.role!=='Cursed').length;
  return Object.keys(NAMES).map(x=>{const m=l.filter(y=>by[y.role]?.side===x);return m.length?`<div class="${x}"><h3><b>${x==='village'?pvs:m.length}</b>${NAMES[x]}</h3><dl>${m.map(y=>`<dt>${esc(nameOf(y.role))}${st.train[y.role]?' (trains)':''}</dt><dd>${esc(y.name)}${extras(y)?`<small>${esc(extras(y))}</small>`:''}</dd>`).join('')}</dl></div>`:''}).join('')
   +(nr.length?`<div><h3><b>${nr.length}</b>${esc(nameOf('NRV'))}s</h3><p>${nr.map(y=>esc(y.name)).join(', ')}</p></div>`:'')};
 const draw=()=>{
  const {lo,hi}=st,mid=Math.round((lo+hi)/2),w=fitWant(st.want,lo),jw=st.locked?null:w,t=judge(st.pick,lo,jw),h=judge(st.pick,hi,jw),m=judge(st.pick,mid,jw),v=verdict(m)+(m.part&&m.evil?' so far':''),range=lo<hi;
  const any=t.seats>0||t.cursed>0||!!st.pick.Lovers||!!st.pick.Cupid;
- if(st.locked!==/sum|roll/.test(st.tab))st.tab=st.locked?'sum':'game';
+ if(st.locked!==/sum|roll|final/.test(st.tab))st.tab=st.locked?'sum':'game';if(st.tab==='final'&&!st.deal)st.tab='roll';
  document.body.dataset.tab=st.tab;document.body.dataset.locked=st.locked?'yes':'no';
  const room=lo-w.pv-w.evil-w.third-w.nrv;$('left').textContent=range?`${w.nrv}–${w.nrv+hi-lo}`:w.nrv;$('left').toggleAttribute('data-w',range);
  $('spare').textContent=room>0?`${room} player${room>1?'s':''} spare`:'';
@@ -564,7 +583,7 @@ const draw=()=>{
  $('chips').innerHTML=!any?'':Object.entries({village:'Village',evil:'Evils',third:'Third party'}).map(([x,n])=>{const l=mine(x).map(r=>`<button class="${x}" data-x="${r.id}" aria-label="Remove ${r.id}">${label(r)} ×</button>`);
   if(x==='village'&&left>0)l.push(`<span>${left} ${esc(nameOf('NRV'))}${left>1?'s':''}</span>`);return l.length?`<h3 class="${x}">${n}</h3><div>${l.join('')}</div>`:''}).join('');
  // once randomised, the summary lists who got what; it goes back to roles alone if the game changes
- const dealt=st.deal&&st.dealKey===pickKey();$('glance').className=dealt?(st.sumBy==='side'?'who':'flat'):'';$('by').hidden=!dealt;for(const b of document.querySelectorAll('[data-by]'))b.setAttribute('aria-pressed',b.dataset.by===st.sumBy);
+ const dealt=st.deal&&st.dealKey===pickKey();$('glance').className=dealt?(st.sumBy==='side'?'who':'flat'):'';$('by').hidden=!dealt;$('done').disabled=!dealt;$('fstamp').textContent=stamp();$('flist').innerHTML=st.deal?finalList():'';for(const b of document.querySelectorAll('[data-by]'))b.setAttribute('aria-pressed',b.dataset.by===st.sumBy);
  $('glance').innerHTML=dealt?whoGot():Object.keys(NAMES).map(x=>{const l=mine(x);return l.length?`<div class="${x}"><h3><b>${x==='village'?t.pv:t[x]}</b>${NAMES[x]}</h3>${l.map(r=>`<p>${label(r)}</p>`).join('')}</div>`:''}).join('')+`<div><h3><b>${range?nr(t)+'–'+nr(h):nr(t)}</b>${esc(nameOf('NRV'))}s</h3>${t.cursed?'<p>Including the Cursed</p>':''}</div>`;
  $('chosen').innerHTML=Object.keys(NAMES).map(x=>{const l=mine(x);if(x==='village'&&h.nrv>0)l.push({id:'NRV'});return l.length?`<h4 class="${x}">${NAMES[x]}</h4>`+l.map(r=>`<p class="${x}"><span><b>${label(r)}</b>${nameOf(r.id)!==r.id?` <em>${r.id}</em>`:''}<small>${esc(fullOf(r.id))}</small></span><button data-e="${r.id}" aria-label="Edit ${r.id}">Edit</button></p>`).join(''):''}).join('');
  drawSheet();info();document.body.style.setProperty('--bar',$('scale').offsetHeight+'px');spy();
@@ -587,7 +606,7 @@ const snap=()=>({lo:st.lo,hi:st.hi,range:st.range,pick:st.pick,want:st.want,cnt:
 const hush=()=>{try{$('toast').hidePopover()}catch{}};
 // Clear also empties the randomiser. Undo can bring that back, but only while nothing newer has been randomised
 const hasAny=()=>Object.keys(st.pick).length>0||!!st.names||!!st.deal;
-const whole=()=>({...snap(),wiped:{names:st.names,deal:st.deal,dealKey:st.dealKey,at:st.log.length}});
+const whole=()=>({...snap(),wiped:{names:st.names,deal:st.deal,dealKey:st.dealKey,sent:st.sent,at:st.log.length}});
 const change=o=>{hush();past.push(snap());future=[];if(o.pick)o={cnt:{},...o};if(past.length>60)past.shift();st={...st,...o};draw()};
 
 // with a mouse, the strip under the list shows the full description of the role you are over
@@ -626,8 +645,11 @@ $('lean').onclick=()=>$('why').showModal();
 for(const d of ['sheet','why'])$(d).onclose=null;
 for(const d of ['sheet','why'])$(d).onclick=e=>{if(e.target===$(d)||e.target.closest('[data-close]'))$(d).close()};
 $('next').onclick=()=>{const t=tally(st.pick,st.lo);st.want={pv:t.pv,evil:t.evil,third:t.third,nrv:Math.max(0,t.nrv)+t.cursed};st.locked=true;go('sum')};
-$('by').onclick=e=>{const b=e.target.closest('button');if(b){st.sumBy=b.dataset.by;draw()}};
-$('unlock').onclick=()=>{st.locked=false;go('game')};
+$('by').onclick=$('fby').onclick=e=>{const b=e.target.closest('button');if(b){st.sumBy=b.dataset.by;draw()}};
+$('done').onclick=()=>go('final');
+$('flist').onclick=async e=>{const b=e.target.closest('[data-m]');if(!b)return;const i=+b.dataset.m;let ok=true;try{await navigator.clipboard.writeText(message(st.deal[i]))}catch{ok=false}if(!ok)return toast("Couldn't copy");st={...st,sent:{...st.sent,[i]:1}};draw()};
+$('fcopy').onclick=e=>copyAll(e);$('ftime').onclick=e=>copyTime(e);
+$('unlock').onclick=()=>{if(st.tab==='final')return go('roll');st.locked=false;go('game')};
 const setN=(k,x)=>{let{lo,hi}=st;x=Math.max(clamp(x),tally(st.pick,0).seats);if(!st.range)lo=hi=x;else if(k==='lo'){lo=x;hi=Math.max(hi,x)}else{hi=x;lo=Math.min(lo,x)}if(lo!==st.lo||hi!==st.hi)change({lo,hi,want:fitWant(fitWant(st.want,st.lo),lo)});else draw()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){const [k,d]=b.dataset.s.split(',');setN(k,st[k]+ +d)}});
 $('nmin').onchange=e=>{const v=e.target.value;e.target.blur();setN('lo',v)};
@@ -652,19 +674,20 @@ const put=async(b,txt)=>{const was=b.dataset.was||(b.dataset.was=b.textContent);
 $('names').oninput=e=>{st.names=e.target.value;draw()};
 $('deal').onclick=()=>{const l=readNames(st.names),c=counts(),m=most(),all=Object.keys(m).every(k=>m[k]===c[k]);
  const p=all?st.pick:{...draft(st.pick,c)};if(!all)for(const x of ['Cursed','Lovers'])if(st.pick[x])p[x]=1;
- const n=clamp(l.length);change({lo:n,hi:n,range:false,want:{...fitWant(st.want,st.lo),nrv:undefined},dealKey:pickKey(),deal:deal(l,p),log:[...st.log,{t:Date.now(),k:listKey(l),n:l.length}]});$('dealt').scrollIntoView({block:'nearest'})};
+ const n=clamp(l.length);change({lo:n,hi:n,range:false,want:{...fitWant(st.want,st.lo),nrv:undefined},dealKey:pickKey(),sent:{},deal:deal(l,p),log:[...st.log,{t:Date.now(),k:listKey(l),n:l.length}]});$('dealt').scrollIntoView({block:'nearest'})};
 $('sort').onclick=()=>{st.byRole=!st.byRole;draw()};
-$('copyall').onclick=e=>put(e.currentTarget,order().map(({y})=>`${y.name} - ${nameOf(y.role)}${extras(y)?' ('+extras(y)+')':''}`).join('\n')+(stamp()?'\n\n'+stamp():''));
-$('copyrec').onclick=e=>{const c=record();put(e.currentTarget,`Role randomiser\n${times(c.n)} for ${c.names} players\n`+c.l.map((x,i)=>(c.n>1?`${i+1}. `:'')+when(x.t)).join('\n'))};
-$('hands').onclick=e=>{const b=e.target.closest('[data-m]');if(b)put(b,message(st.deal[+b.dataset.m]))};
+const copyAll=e=>put(e.currentTarget,order().map(({y})=>`${y.name} - ${nameOf(y.role)}${extras(y)?' ('+extras(y)+')':''}`).join('\n')+(stamp()?'\n\n'+stamp():''));
+$('copyall').onclick=e=>copyAll(e);$('copyrec').onclick=e=>copyTime(e);
+const copyTime=e=>{const c=record();if(!c)return;put(e.currentTarget,`Role randomiser\n${times(c.n)} for ${c.names} players\n`+c.l.map((x,i)=>(c.n>1?`${i+1}. `:'')+when(x.t)).join('\n'))};
+$('hands').onclick=e=>{const b=e.target.closest('[data-m]');if(b){st.sent={...st.sent,[b.dataset.m]:1};put(b,message(st.deal[+b.dataset.m]))}};
 let asking='';const askTrain=id=>{asking=id;$('trainh').textContent=`Can the ${nameOf(id)} train another player?`;$('train').showModal()};
 const setTrain=(id,v)=>{st={...st,train:{...st.train,[id]:v}};draw()};
 $('train').onclose=()=>{const v=$('train').returnValue==='yes';$('train').returnValue='';if(asking)setTrain(asking,v);asking=''};
 $('tyes').onclick=()=>$('train').close('yes');$('tno').onclick=()=>$('train').close('no');
 $('etrain').onchange=e=>setTrain(editing,e.target.checked);
 const suggest=()=>{st={...st,train:{}};const w=fitWant(st.want,st.lo),want={...w,nrv:st.lo-w.pv-w.evil-w.third},p=randomGame(st.lo,st.hi,want);if(p)change({pick:p,want})};
-document.addEventListener('click',e=>{if(e.target.closest('[data-clear]')&&hasAny()){const keep=whole();change({pick:{},train:{},names:'',deal:null,dealKey:''});past[past.length-1]=keep}});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-undo],[data-redo]');if(!b)return;const a='undo'in b.dataset?past:future,z=a===past?future:past,p=a.pop();if(p){const{wiped:v,...q}=p;z.push(v?whole():snap());st={...st,...q};if(v&&v.at===st.log.length)st={...st,names:v.names,deal:v.deal,dealKey:v.dealKey};draw()}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-clear]')&&hasAny()){const keep=whole();change({pick:{},train:{},names:'',deal:null,dealKey:'',sent:{}});past[past.length-1]=keep}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-undo],[data-redo]');if(!b)return;const a='undo'in b.dataset?past:future,z=a===past?future:past,p=a.pop();if(p){const{wiped:v,...q}=p;z.push(v?whole():snap());st={...st,...q};if(v&&v.at===st.log.length)st={...st,names:v.names,deal:v.deal,dealKey:v.dealKey,sent:v.sent};draw()}});
 $('random').onclick=()=>{suggest()};
 $('find').oninput=e=>{st.q=e.target.value;draw()};
 $('copy').onclick=async()=>{
