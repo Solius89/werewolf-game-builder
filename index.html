@@ -43,7 +43,7 @@ h1{line-height:0;margin-bottom:10px}h1 img{width:min(100%,620px);height:auto}
 .quad .village{--c:var(--v)}.quad .evil{--c:var(--e)}.quad .third{--c:var(--t)}
 .quad .pair{display:contents}.quad .row>span:first-child{order:2;flex:1;padding-left:6px}
 .quad .pair button{order:0;flex:none;width:40px;min-height:46px;background:none;border:0;color:var(--dark);border-radius:10px;font-size:24px}
-.quad .pair button:last-child{order:3}.quad .pair output{order:1;min-width:0;font-size:21px}
+.quad .pair button:last-child{order:3}.quad .pair output{order:1;min-width:34px;padding:0 6px;font-size:21px;line-height:32px;background:var(--dark);color:var(--c);border-radius:7px}
 .quad .pair button:hover:not(:disabled){background:#0002}.quad .pair button:disabled{opacity:.25}
 #left[data-w]{min-width:2.9em}
 .sug{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
@@ -96,15 +96,15 @@ body[data-locked=yes] #build,body:not([data-tab=roll]) #dealer,body:not([data-ta
 @media(min-width:900px){main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
 #find{width:100%;min-height:46px;font-size:17px;border:1px solid var(--line);border-radius:8px;background:var(--deep);padding:8px 14px}
 #find::placeholder,#names::placeholder{color:var(--soft)}
-#all h3{font-size:20px;margin:12px 0 6px;color:var(--c)}#all:not(.found) h3{display:none}#all{margin-top:10px}#show{margin-top:8px}#show button{font-size:15px;line-height:1.1;padding-inline:2px}#show [data-show=village][aria-pressed=true]{background:var(--v)}#show [data-show=evil][aria-pressed=true]{background:var(--e)}#show [data-show=third][aria-pressed=true]{background:var(--t)}
+#all h3{font-size:20px;margin:12px 0 6px;color:var(--c)}#all{margin-top:10px}#show{margin-top:8px;position:sticky;top:var(--bar,160px);z-index:2}#show button{font-size:15px;line-height:1.1;padding-inline:2px}#show [data-show=village][aria-pressed=true]{background:var(--v)}#show [data-show=evil][aria-pressed=true]{background:var(--e)}#show [data-show=third][aria-pressed=true]{background:var(--t)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px}
-.cell{position:relative}.card{position:relative;height:100%}.card .role{width:100%;height:100%}.cell q,.ced{display:none;quotes:none}
-.cell.open{z-index:6}.cell.open .card{position:absolute;inset:0 0 auto;height:auto;min-height:100%;border-radius:8px;box-shadow:0 12px 28px #000a}
-.cell.open.up .card{inset:auto 0 0}
-.cell.open .role{min-height:var(--h,0);padding-bottom:50px;border-color:var(--c)}.cell.open small{display:none}
-.cell.open q{display:block;font-size:16px;line-height:1.4;margin-top:3px;white-space:pre-line}.cell q::before,.cell q::after{content:''}
-.cell.open .role:not([aria-pressed=true]) q{color:var(--ink)}
-.cell.open .ced{display:block;position:absolute;left:12px;bottom:9px;min-height:34px;padding:2px 14px;font-size:15px;background:var(--deep);color:var(--ink)}
+.cell{position:relative}.card{position:relative;height:100%}.card .role{width:100%;height:100%}
+.ced{display:none;position:absolute;top:6px;right:52px;min-height:26px;padding:0 10px;font-size:14px;border-radius:6px;background:var(--deep);color:var(--ink)}
+.info{display:none}
+@media(hover:hover) and (pointer:fine){.cell:hover .ced,.cell:focus-within .ced{display:block}
+.info{display:block;position:sticky;bottom:0;flex:none;height:128px;overflow:auto;margin-top:10px;padding:10px 16px;background:var(--deep);border:2px solid var(--c);border-radius:10px;z-index:3}
+.info b{font-size:19px;color:var(--c)}.info p{margin:2px 0 0;font-size:16px;line-height:1.4;white-space:pre-line}
+.sheet .info{position:static;margin:0 16px 16px;height:150px}}
 .role{--m:color-mix(in srgb,var(--c) 16%,var(--bg));display:flex;flex-direction:column;justify-content:flex-start;text-align:start;padding:7px 11px;background:var(--m);color:var(--c);border:2px solid color-mix(in srgb,var(--c) 38%,var(--bg))}
 .role b{display:flex;justify-content:space-between;gap:8px;font-size:18px;width:100%}
 .role i{font-style:normal;font-weight:500;white-space:nowrap}
@@ -119,6 +119,7 @@ body[data-locked=yes] #build,body:not([data-tab=roll]) #dealer,body:not([data-ta
 <input id="find" type="search" placeholder="Search" aria-label="Search roles">
 <div class="seg" id="show"><button data-show="all">All roles</button><button data-show="village">Roled villagers</button><button data-show="evil">Evils</button><button data-show="third">Third party</button></div>
 <div id="all"></div>
+<div class="info"></div>
 </section>
 <style>
 #counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 10px}
@@ -194,7 +195,7 @@ body[data-locked=yes] #build,body:not([data-tab=roll]) #dealer,body:not([data-ta
 <style>
 @media(min-width:1000px) and (min-height:600px){
 html,body{height:100%}
-body{display:grid;grid-template:"setup setup" auto "scale right" auto "game right" minmax(0,1fr)/minmax(400px,33vw) minmax(0,1fr);overflow:hidden}
+body{display:grid;grid-template:"setup setup" auto "right scale" auto "right game" minmax(0,1fr)/minmax(0,1fr) minmax(400px,33vw);overflow:hidden}
 .wrap{max-width:none;margin:0;padding-inline:20px}
 #setup{grid-area:setup;display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center;border-bottom:1px solid var(--line);padding-block:12px}
 #setup h1{margin:0;flex:0 0 100%}#setup h1 img{width:460px}
@@ -202,11 +203,11 @@ body{display:grid;grid-template:"setup setup" auto "scale right" auto "game righ
 #setup .quad{order:2;display:flex;gap:8px;margin:0}#setup .quad .row{font-size:16px}#setup .quad .row>span:first-child{flex:none;padding:0 6px 0 7px}
 #spare{order:3;margin:0}
 #top{display:none}
-#scale{grid-area:scale;position:static;border-block:0;border-right:1px solid var(--line);padding-top:8px}
+#scale{grid-area:scale;position:static;border-block:0;border-left:1px solid var(--line);padding-top:8px}
 body[data-locked=no] #build{display:contents}
-#game{grid-area:game;order:0;overflow:auto;padding:14px 20px 20px;border-right:1px solid var(--line);background:var(--deep)}
-#roles{grid-area:right;overflow:auto;padding:16px 20px 30px}
-#find{max-width:320px}#show{max-width:560px}
+#game{grid-area:game;order:0;overflow:auto;padding:14px 20px 20px;border-left:1px solid var(--line);background:var(--deep)}
+#roles{grid-area:right;overflow:hidden;padding:16px 20px 14px;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(150px,240px) minmax(0,1fr);column-gap:12px}#show{margin:0;position:static}#all{grid-column:1/-1;overflow:auto;min-height:0;padding-right:6px}#roles .info{grid-column:1/-1;height:102px;padding:8px 14px}#roles .info :is(b,p){display:inline}#roles .info b{margin-right:8px}#all h3:first-child{margin-top:0}
+#find{max-width:none}#show{max-width:600px}
 #chips :is(button,span){min-height:32px;padding:3px 10px;font-size:15px}#chips h3{margin:7px 0 4px}#counts{margin-bottom:6px}#counts :is(div,button){padding-block:3px}#counts b{font-size:21px}#game .bar{margin:10px 0}
 #game{padding-bottom:0}#next{position:sticky;bottom:14px;margin:14px 0;box-shadow:0 0 0 14px var(--deep)}#next:disabled{opacity:1;background:var(--line);color:var(--soft)}
 #score{font-size:38px}#score.full{font-size:31px}
@@ -217,7 +218,7 @@ body[data-locked=yes] #scale{grid-row:2/4}
 body[data-locked=yes] #lean{margin-top:4vh}
 #scale .seg{max-width:none;margin-top:14px}
 }
-@media(min-width:1000px) and (max-width:1249px){#dealer .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:1000px) and (max-width:1249px){#roles .info{height:136px}#dealer .wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style>
 dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:24px;width:min(420px,calc(100vw - 32px))}
@@ -238,7 +239,7 @@ dialog::backdrop{background:#120c1acc}
 #picks{display:grid;gap:6px}#picks .q{display:flex;align-items:center;gap:8px;justify-content:flex-end}#picks .q button{width:44px;padding:0;font-size:22px}
 #toast{position:fixed;inset:auto 16px 20px;margin:auto;width:fit-content;max-width:min(440px,calc(100vw - 32px));background:var(--ink);color:var(--dark);border:0;border-radius:10px;padding:12px 16px;font-weight:500}
 </style>
-<dialog id="sheet" class="sheet"><header><h2 id="sheeth"></h2><button data-close class="main">Done</button></header><div class="body"><div id="picks"></div></div></dialog>
+<dialog id="sheet" class="sheet"><header><h2 id="sheeth"></h2><button data-close class="main">Done</button></header><div class="body"><div id="picks"></div></div><div class="info"></div></dialog>
 <dialog id="why" class="sheet"><header><h2 id="whyh"></h2><button data-close class="main">Done</button></header><div class="body"><p id="wsay" class="say"></p><div id="wideas" class="ideas"></div></div></dialog>
 <div id="toast" popover="manual" role="status"></div>
 <dialog id="train" aria-labelledby="trainh"><h2 id="trainh"></h2><div class="bar"><button id="tyes">Yes</button><button id="tno">No</button></div></dialog>
@@ -506,7 +507,7 @@ const force=m=>{const{up,dn,u,d,top}=sides(m);
  return`<div class="force">${line('village','Village strength',u,up)}${line('evil','Against the village',d,dn)}</div>`};
 let side='',row=[];
 const card=(id,attr)=>{const on=!!st.pick[id],bl=blockers(st.pick,id),wn=bundle(id).slice(1);
- return`<div class="cell" data-cell="${id}"><div class="card ${by[id].side}"><button class="role" ${attr}="${id}" aria-pressed="${on}" ${!on&&hard(st.pick,id)?'disabled':''}><b><span>${esc(nameOf(id))}</span><i>${sign(by[id])}</i></b><small>${esc(shortOf(id))}</small><q>${esc([textOf(id),trainLine(id)||(TRAIN.includes(id)?'You may be able to train another player.':'')].filter(Boolean).join(' '))}</q><em>${bl.length?'Clashes with '+bl.join(', '):wn.length?'Comes with '+wn.join(', '):''}</em></button><button class="ced" data-e="${id}">Edit</button></div></div>`};
+ return`<div class="cell" data-cell="${id}"><div class="card ${by[id].side}"><button class="role" ${attr}="${id}" aria-pressed="${on}" ${!on&&hard(st.pick,id)?'disabled':''}><b><span>${esc(nameOf(id))}</span><i>${sign(by[id])}</i></b><small>${esc(shortOf(id))}</small><em>${bl.length?'Clashes with '+bl.join(', '):wn.length?'Comes with '+wn.join(', '):''}</em></button><button class="ced" data-e="${id}">Edit</button></div></div>`};
 const refresh=(c,attr)=>{const t=document.createElement('template');t.innerHTML=card(c.dataset.cell,attr);const o=c.querySelector('.role'),n=t.content.querySelector('.role');
  if(o.innerHTML!==n.innerHTML)o.innerHTML=n.innerHTML;o.setAttribute('aria-pressed',n.getAttribute('aria-pressed'));o.disabled=n.disabled};
 const drawSheet=()=>{if(!side)return;$('sheet').className='sheet '+side;$('sheeth').textContent=NAMES[side];
@@ -546,13 +547,12 @@ const draw=()=>{
   if(x==='village'&&left>0)l.push(`<span>${left} ${esc(nameOf('NRV'))}${left>1?'s':''}</span>`);return l.length?`<h3 class="${x}">${n}</h3><div>${l.join('')}</div>`:''}).join('');
  $('glance').innerHTML=Object.keys(NAMES).map(x=>{const l=mine(x);return l.length?`<div class="${x}"><h3><b>${x==='village'?t.pv:t[x]}</b>${NAMES[x]}</h3>${l.map(r=>`<p>${label(r)}</p>`).join('')}</div>`:''}).join('')+`<div><h3><b>${range?nr(t)+'–'+nr(h):nr(t)}</b>${esc(nameOf('NRV'))}s</h3>${t.cursed?'<p>Including the Cursed</p>':''}</div>`;
  $('chosen').innerHTML=Object.keys(NAMES).map(x=>{const l=mine(x);if(x==='village'&&h.nrv>0)l.push({id:'NRV'});return l.length?`<h4 class="${x}">${NAMES[x]}</h4>`+l.map(r=>`<p class="${x}"><span><b>${label(r)}</b>${nameOf(r.id)!==r.id?` <em>${r.id}</em>`:''}<small>${esc(fullOf(r.id))}</small></span><button data-e="${r.id}" aria-label="Edit ${r.id}">Edit</button></p>`).join(''):''}).join('');
- drawSheet();
+ drawSheet();info();document.body.style.setProperty('--bar',$('scale').offsetHeight+'px');spy();
  if(!built){built=true;$('all').innerHTML=Object.keys(NAMES).map(x=>`<div class="${x}" data-side><h3>${NAMES[x]}</h3><div class="grid">${R.filter(r=>r.side===x).map(r=>card(r.id,'data-id')).join('')}</div></div>`).join('')}
  const q=st.q.trim().toLowerCase();
  for(const c of document.querySelectorAll('#all .cell')){const id=c.dataset.cell;refresh(c,'data-id');
   c.hidden=!!q&&!(id+' '+nameOf(id)+' '+textOf(id)).toLowerCase().includes(q)}
- $('all').className=q||st.show==='all'?'found':'';for(const b of document.querySelectorAll('[data-show]'))b.setAttribute('aria-pressed',!q&&b.dataset.show===st.show);
- for(const d of document.querySelectorAll('[data-side]'))d.hidden=(!q&&st.show!=='all'&&!d.classList.contains(st.show))||![...d.querySelectorAll('.cell')].some(c=>!c.hidden);
+ for(const d of document.querySelectorAll('[data-side]'))d.hidden=![...d.querySelectorAll('.cell')].some(c=>!c.hidden);
  if($('find').value!==st.q)$('find').value=st.q;
  for(const o of document.querySelectorAll('[data-wo]'))o.textContent=w[o.dataset.wo];
  drawDeal();
@@ -566,15 +566,11 @@ const snap=()=>({lo:st.lo,hi:st.hi,range:st.range,pick:st.pick,want:st.want,cnt:
 const hush=()=>{try{$('toast').hidePopover()}catch{}};
 const change=o=>{hush();past.push(snap());future=[];if(o.pick)o={cnt:{},...o};if(past.length>60)past.shift();st={...st,...o};draw()};
 
-// with a mouse, the box you are over grows to show the full description
-const mouse=matchMedia('(hover:hover) and (pointer:fine)');let openId='',wait;
-const shut=()=>{clearTimeout(wait);openId='';for(const c of document.querySelectorAll('.cell.open')){c.classList.remove('open','up');c.style.height=''}};
-const grow=c=>{if(c.classList.contains('open'))return;shut();c.style.height=c.offsetHeight+'px';c.classList.add('open');openId=c.dataset.cell;
- let p=c.parentElement;while(p&&!/auto|scroll/.test(getComputedStyle(p).overflowY))p=p.parentElement;
- const v=p&&p!==document.body?p.getBoundingClientRect():{top:0,bottom:innerHeight},k=c.firstElementChild.getBoundingClientRect(),q=c.getBoundingClientRect();
- if(k.bottom>v.bottom-4&&q.bottom-k.height>v.top+4)c.classList.add('up')};
-document.addEventListener('mouseover',e=>{if(!mouse.matches)return;const c=e.target.closest('.cell');clearTimeout(wait);
- if(!c)return shut();if(!c.classList.contains('open'))wait=setTimeout(()=>grow(c),60)});
+// with a mouse, the strip under the list shows the full description of the role you are over
+let tipFor='Seer';
+const info=()=>{const id=tipFor;for(const p of document.querySelectorAll('.info')){p.className='info '+by[id].side;
+ p.innerHTML=`<b>${esc(nameOf(id))}</b><p>${esc([textOf(id),trainLine(id)||(TRAIN.includes(id)?'You may be able to train another player.':'')].filter(Boolean).join(' '))}</p>`;p.scrollTop=0}};
+for(const ev of ['mouseover','focusin'])document.addEventListener(ev,e=>{const c=e.target.closest?.('.cell');if(c&&c.dataset.cell!==tipFor){tipFor=c.dataset.cell;info()}});
 let timer;const toast=x=>{const t=$('toast');t.textContent=x;try{t.hidePopover()}catch{}try{t.showPopover()}catch{}clearTimeout(timer);timer=setTimeout(()=>{try{t.hidePopover()}catch{}},4500)};
 const list=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0];
 const toggle=id=>{const was=st.pick,on=was[id],now=on?drop(was,id):add(was,id);
@@ -584,7 +580,16 @@ const toggle=id=>{const was=st.pick,on=was[id],now=on?drop(was,id):add(was,id);
  if(more.length)return toast(`${list(more)} ${on?'removed':'added'} too: ${why}`);
  if(!on){const c=CLASH.find(c=>c[2]&&(c[0]===id&&now[c[1]]||c[1]===id&&now[c[0]]));if(c)toast(`${c[0]} and ${c[1]} clash: ${c[2]}`)}};
 $('all').onclick=e=>{const ed=e.target.closest('[data-e]');if(ed)return openEdit(ed.dataset.e);const b=e.target.closest('.role');if(b&&!b.disabled)toggle(b.dataset.id)};
-$('show').onclick=e=>{const b=e.target.closest('button');if(b){st.show=b.dataset.show;st.q='';draw()}};
+// the buttons jump to a section, and follow along as you scroll
+const inner=()=>getComputedStyle($('all')).overflowY==='auto',edge=()=>inner()?$('all').getBoundingClientRect().top:$('scale').offsetHeight+$('show').offsetHeight+8;
+let home='all';const spy=()=>{let k='all';if(st.locked)return;for(const d of document.querySelectorAll('[data-side]'))if(!d.hidden&&d.getBoundingClientRect().top<=edge()+(k==='all'?-20:60))k=d.className;
+ const a=$('all');if(inner()&&a.scrollTop>40&&a.scrollTop+a.clientHeight>=a.scrollHeight-4){const l=[...document.querySelectorAll('[data-side]')].filter(d=>!d.hidden).pop();if(l)k=l.className}
+ if(k==='all'||k==='village'&&home==='village')k=home;
+ for(const b of document.querySelectorAll('[data-show]'))b.setAttribute('aria-pressed',b.dataset.show===k)};
+const jump=k=>{home=k==='village'?k:'all';if(st.q){st.q='';draw()}const d=k==='all'?document.querySelector('[data-side]'):document.querySelector(`[data-side].${k}`),by=d.getBoundingClientRect().top-edge()-(k==='all'?14:0);
+ const o={top:by,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'};if(inner())k==='all'?$('all').scrollTo({...o,top:0}):$('all').scrollBy(o);else scrollBy(o)};
+$('show').onclick=e=>{const b=e.target.closest('button');if(b)jump(b.dataset.show)};
+addEventListener('scroll',spy,{passive:true,capture:true});addEventListener('resize',()=>{document.body.style.setProperty('--bar',$('scale').offsetHeight+'px');spy()});
 $('chips').onclick=e=>{const b=e.target.closest('[data-x]');if(b)toggle(b.dataset.x)};
 $('chosen').onclick=e=>{const b=e.target.closest('[data-e]');if(b)openEdit(b.dataset.e)};
 $('counts').onclick=e=>{const b=e.target.closest('[data-side-open]');if(!b)return;side=b.dataset.sideOpen;const l=R.filter(r=>r.side===side).map(r=>r.id);row=[...l.filter(x=>st.pick[x]),...l.filter(x=>!st.pick[x])];drawSheet();$('sheet').showModal();$('sheet').querySelector('.body').scrollTop=0};
@@ -592,7 +597,7 @@ $('picks').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)retu
  if(b.dataset.pick){const id=b.dataset.pick;toggle(id);$('picks').querySelector(`[data-pick="${id}"]`)?.focus({preventScroll:true})}
  else{const c=Math.min(8,st.pick['Regular Wolf']+ +b.dataset.q);change({pick:c>0?{...st.pick,'Regular Wolf':c}:drop(st.pick,'Regular Wolf')})}};
 $('lean').onclick=()=>$('why').showModal();
-for(const d of ['sheet','why'])$(d).onclose=()=>shut();
+for(const d of ['sheet','why'])$(d).onclose=null;
 for(const d of ['sheet','why'])$(d).onclick=e=>{if(e.target===$(d)||e.target.closest('[data-close]'))$(d).close()};
 $('next').onclick=()=>{const t=tally(st.pick,st.lo);st.want={pv:t.pv,evil:t.evil,third:t.third,nrv:Math.max(0,t.nrv)+t.cursed};st.locked=true;go('sum')};
 $('unlock').onclick=()=>{st.locked=false;go('game')};
