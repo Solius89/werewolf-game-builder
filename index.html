@@ -101,9 +101,7 @@ body[data-locked=yes] #build,body:not([data-tab=roll]) #dealer,body:not([data-ta
 .cell{position:relative}.card{position:relative;height:100%}.card .role{width:100%;height:100%}
 .ced{display:none;position:absolute;top:6px;right:52px;min-height:26px;padding:0 10px;font-size:14px;border-radius:6px;background:var(--deep);color:var(--ink)}
 .info{display:none}
-.card:has(.many) .role{padding-bottom:46px}.many{position:absolute;left:11px;bottom:8px;display:flex;gap:5px}
-.many button{min-height:32px;min-width:38px;padding:0 8px;font-weight:700;font-size:15px;background:var(--deep);color:var(--c);border:1px solid var(--c);border-radius:7px}
-.many button[aria-pressed=true]{background:var(--ink);color:var(--dark);border-color:var(--ink);box-shadow:0 0 0 2px var(--dark)}.many button:disabled{opacity:.35}
+.role u{text-decoration:none;background:var(--dark);color:var(--c);border-radius:6px;padding:0 7px;margin-right:2px}
 @media(hover:hover) and (pointer:fine){.cell:hover .ced,.cell:focus-within .ced{display:block}
 .info{display:block;position:sticky;bottom:0;flex:none;height:128px;overflow:auto;margin-top:10px;padding:10px 16px;background:var(--deep);border:2px solid var(--c);border-radius:10px;z-index:3}
 .info b{font-size:19px;color:var(--c)}.info p{margin:2px 0 0;font-size:16px;line-height:1.4;white-space:pre-line}
@@ -515,13 +513,10 @@ const full=(id,pick=st.pick)=>{if(pick[id]&&id!=='Regular Wolf')return'';const w
  if(id==='Lovers'&&!w.third)return'third';for(const k of ['pv','evil','third'])if(b[k]>w[k]&&b[k]>a[k])return k;return b.cursed>w.nrv?'nrv':''};
 const fullText=k=>{const w=fitWant(st.want,st.lo),n=w[k],what={pv:['roled villager','roled villagers'],evil:['evil','evils'],third:['third party','third party roles'],nrv:['NRV','NRVs']}[k];
  return n?`You have ${n===1?'your 1 '+what[0]:'all '+n+' '+what[1]}. Raise the number at the top to add more`:`${what[1][0].toUpperCase()+what[1].slice(1)} are set to 0. Raise the number at the top to add one`};
-const many=id=>{const now=st.pick[id]||0,w=fitWant(st.want,st.lo),room=w.evil-(tally(st.pick,st.lo).evil-now);
- return[1,2,3,4,5].slice(0,Math.min(5,Math.max(3,w.evil))).map(n=>`<button data-n="${n}" aria-pressed="${n===now}" aria-label="${n} ${id}" ${n>room&&n!==now?'disabled':''}>×${n}</button>`).join('')};
-const setMany=n=>{const id='Regular Wolf';if(st.pick[id]!==n)change({pick:{...st.pick,[id]:n}})};
 const card=(id,attr)=>{const on=!!st.pick[id],bl=blockers(st.pick,id),wn=bundle(id).slice(1);
- return`<div class="cell" data-cell="${id}"><div class="card ${by[id].side}"><button class="role${!st.pick[id]&&full(id)?' full':''}" ${attr}="${id}" aria-pressed="${on}" ${!on&&hard(st.pick,id)?'disabled':''}><b><span>${esc(nameOf(id))}</span><i>${sign(by[id])}</i></b><small>${esc(shortOf(id))}</small><em>${bl.length?'Clashes with '+bl.join(', '):wn.length?'Comes with '+wn.join(', '):''}</em></button><button class="ced" data-e="${id}">Edit</button>${id==='Regular Wolf'?`<div class="many">${many(id)}</div>`:''}</div></div>`};
+ return`<div class="cell" data-cell="${id}"><div class="card ${by[id].side}"><button class="role${!st.pick[id]&&full(id)?' full':''}" ${attr}="${id}" aria-pressed="${on}" ${!on&&hard(st.pick,id)?'disabled':''}><b><span>${st.pick[id]>1?`<u>×${st.pick[id]}</u> `:''}${esc(nameOf(id))}</span><i>${sign(by[id])}</i></b><small>${esc(shortOf(id))}</small><em>${bl.length?'Clashes with '+bl.join(', '):wn.length?'Comes with '+wn.join(', '):''}</em></button><button class="ced" data-e="${id}">Edit</button></div></div>`};
 const refresh=(c,attr)=>{const t=document.createElement('template');t.innerHTML=card(c.dataset.cell,attr);const o=c.querySelector('.role'),n=t.content.querySelector('.role');
- if(o.innerHTML!==n.innerHTML)o.innerHTML=n.innerHTML;o.className=n.className;o.setAttribute('aria-pressed',n.getAttribute('aria-pressed'));o.disabled=n.disabled;const m=c.querySelector('.many');if(m&&m.innerHTML!==many(c.dataset.cell))m.innerHTML=many(c.dataset.cell)};
+ if(o.innerHTML!==n.innerHTML)o.innerHTML=n.innerHTML;o.className=n.className;o.setAttribute('aria-pressed',n.getAttribute('aria-pressed'));o.disabled=n.disabled;};
 const drawSheet=()=>{if(!side)return;$('sheet').className='sheet '+side;$('sheeth').textContent=NAMES[side];
  // built when it opens, then updated in place so nothing jumps
  const p=$('picks'),key=row.join();if(p.dataset.row!==key||!p.children.length){p.dataset.row=key;p.innerHTML=row.map(id=>card(id,'data-pick')).join('')}
@@ -585,13 +580,16 @@ const info=()=>{const id=tipFor;for(const p of document.querySelectorAll('.info'
 for(const ev of ['mouseover','focusin'])document.addEventListener(ev,e=>{const c=e.target.closest?.('.cell');if(c&&c.dataset.cell!==tipFor){tipFor=c.dataset.cell;info()}});
 let timer;const toast=x=>{const t=$('toast');t.textContent=x;try{t.hidePopover()}catch{}try{t.showPopover()}catch{}clearTimeout(timer);timer=setTimeout(()=>{try{t.hidePopover()}catch{}},4500)};
 const list=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0];
-const toggle=id=>{const no=!st.pick[id]&&full(id);if(no)return toast(fullText(no));const was=st.pick,on=was[id],now=on?drop(was,id):add(was,id);
+const toggle=id=>{
+ // Regular Wolf goes round: x1, x2, x3, off
+ if(id==='Regular Wolf'&&st.pick[id]&&st.pick[id]<3&&!full(id))return change({pick:{...st.pick,[id]:st.pick[id]+1}});
+ const no=!st.pick[id]&&full(id);if(no)return toast(fullText(no));const was=st.pick,on=was[id],now=on?drop(was,id):add(was,id);
  const more=Object.keys(on?was:now).filter(x=>x!==id&&!(on?now:was)[x]),tr={...st.train};for(const x of TRAIN)if(!now[x]||!was[x])delete tr[x];change({pick:now,train:tr});
  const t=TRAIN.find(x=>now[x]&&!was[x]);if(t)askTrain(t);
  const why=id==='Youngling'||id==='Priest'?'the Youngling only matters if there is a Priest to replace':'the Forger needs a list to tamper with';
  if(more.length)return toast(`${list(more)} ${on?'removed':'added'} too: ${why}`);
  if(!on){const c=CLASH.find(c=>c[2]&&(c[0]===id&&now[c[1]]||c[1]===id&&now[c[0]]));if(c)toast(`${c[0]} and ${c[1]} clash: ${c[2]}`)}};
-$('all').onclick=e=>{const ed=e.target.closest('[data-e]');if(ed)return openEdit(ed.dataset.e);const mn=e.target.closest('[data-n]');if(mn)return setMany(+mn.dataset.n);const b=e.target.closest('.role');if(b&&!b.disabled)toggle(b.dataset.id)};
+$('all').onclick=e=>{const ed=e.target.closest('[data-e]');if(ed)return openEdit(ed.dataset.e);const b=e.target.closest('.role');if(b&&!b.disabled)toggle(b.dataset.id)};
 // the buttons jump to a section, and follow along as you scroll
 const inner=()=>getComputedStyle($('all')).overflowY==='auto',edge=()=>inner()?$('all').getBoundingClientRect().top:$('scale').offsetHeight+$('show').offsetHeight+8;
 let home='all';const spy=()=>{let k='all';if(st.locked)return;for(const d of document.querySelectorAll('[data-side]'))if(!d.hidden&&d.getBoundingClientRect().top<=edge()+(k==='all'?-20:60))k=d.className;
@@ -602,11 +600,10 @@ const jump=k=>{home=k==='village'?k:'all';if(st.q){st.q='';draw()}const d=k==='a
  const o={top:by,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'};if(inner())k==='all'?$('all').scrollTo({...o,top:0}):$('all').scrollBy(o);else scrollBy(o);spy()};
 $('show').onclick=e=>{const b=e.target.closest('button');if(b)jump(b.dataset.show)};
 addEventListener('scroll',spy,{passive:true,capture:true});addEventListener('resize',()=>{document.body.style.setProperty('--bar',$('scale').offsetHeight+'px');spy()});
-$('chips').onclick=e=>{const b=e.target.closest('[data-x]');if(b)toggle(b.dataset.x)};
+$('chips').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;if(b.dataset.x==='Regular Wolf')change({pick:drop(st.pick,b.dataset.x)});else toggle(b.dataset.x)};
 $('chosen').onclick=e=>{const b=e.target.closest('[data-e]');if(b)openEdit(b.dataset.e)};
 $('counts').onclick=e=>{const b=e.target.closest('[data-side-open]');if(!b)return;side=b.dataset.sideOpen;const l=R.filter(r=>r.side===side).map(r=>r.id);row=[...l.filter(x=>st.pick[x]),...l.filter(x=>!st.pick[x])];drawSheet();$('sheet').showModal();$('sheet').querySelector('.body').scrollTop=0};
 $('picks').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.e)return openEdit(b.dataset.e);
- if(b.dataset.n)return setMany(+b.dataset.n);
  if(b.dataset.pick){const id=b.dataset.pick;toggle(id);$('picks').querySelector(`[data-pick="${id}"]`)?.focus({preventScroll:true})}};
 $('lean').onclick=()=>$('why').showModal();
 for(const d of ['sheet','why'])$(d).onclose=null;
