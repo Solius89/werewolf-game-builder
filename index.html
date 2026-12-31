@@ -558,12 +558,15 @@ const draw=()=>{
  if(st.locked!==/sum|roll|final/.test(st.tab))st.tab=st.locked?'sum':'game';if(st.tab==='final'&&!st.deal)st.tab='roll';
  document.body.dataset.tab=st.tab;document.body.dataset.locked=st.locked?'yes':'no';
  const room=lo-w.pv-w.evil-w.third-w.nrv;$('left').textContent=range?`${w.nrv}–${w.nrv+hi-lo}`:w.nrv;$('left').toggleAttribute('data-w',range);
- $('total').className=room>0?'short':'';$('total').innerHTML=`<b>${lo-Math.max(0,room)}<small> of </small>${lo}</b><span>${room>0?room+' spare':'✓ All filled'}</span>`;
+ const ready=t.evil>0&&h.nrv>=0;
+ // no confirming until every place is filled; the button says what is missing
+ const toGo=[[w.pv-t.pv,'roled villager'],[w.evil-t.evil,'evil'],[w.third-t.third,'third party','third party']].filter(x=>x[0]>0).map(([n,x,p])=>`${n} ${n===1?x:p||x+'s'}`);
+ $('next').disabled=!ready||toGo.length>0||room>0;$('next').textContent=toGo.length?`Still to pick: ${list(toGo)}`:room>0?`${room} place${room>1?'s':''} still spare`:'Confirm game';
+ $('total').className=room>0?'short':'';$('total').innerHTML=`<b>${lo-Math.max(0,room)}<small> of </small>${lo}</b><span>${room>0?room+' spare':'✓ Adds up'}</span>`;
  for(const b of document.querySelectorAll('.quad button')){const [k,d]=b.dataset.w.split(',');b.disabled=d<0?w[k]<=(k==='nrv'?t.cursed:Math.max(k==='evil'?1:0,t[k])):k==='nrv'?room<=0:room+w.nrv<=0}
  for(const [k,v] of [['nmin',lo]])if(document.activeElement!==$(k))$(k).value=v;
- const ready=t.evil>0&&t.village>0&&h.nrv>=0;
  for(const b of document.querySelectorAll('[data-tab-to]'))b.setAttribute('aria-pressed',b.dataset.tabTo===st.tab);
- $('next').disabled=!ready;
+
 
  $('score').textContent=any?m.score:0;
  $('score').className=$('score').textContent==='100'?'num full':'num';$('verdict').textContent=any?verdict(m):'';$('lean').disabled=!any;$('lean').setAttribute('aria-label',`${v}. Why?`);
